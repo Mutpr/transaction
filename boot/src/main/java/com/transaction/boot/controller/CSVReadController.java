@@ -53,8 +53,7 @@ public class CSVReadController {
                 // 처음 나온 ID일 때만 출력
                 System.out.println(shop.getShopID() + ", " + shop.getShopName() + ", " + shop.getRegDate());
             }
-
-
+            // 20261202 내일 목표 어떤 값에 null 있으면 업로드 안되도록 수정
         }
 //        List<String> ids = shops.stream()
 //                .map(shopDTO::getShopID)
