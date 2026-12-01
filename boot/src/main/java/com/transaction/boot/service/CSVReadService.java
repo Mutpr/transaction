@@ -6,8 +6,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
-import java.io.Reader;
-import java.util.List;
+import java.util.*;
 
 @Service
 public class CSVReadService {
@@ -16,9 +15,9 @@ public class CSVReadService {
             MultipartFile file,
             Class<T> dtoType
     ) throws Exception {
-        try (Reader reader = new BufferedReader(
+        BufferedReader br = null;
+        try (BufferedReader reader = new BufferedReader(
                 new InputStreamReader(file.getInputStream(), "MS949"))) {
-
             List<T> rows = new CsvToBeanBuilder<T>(reader)
                     .withType(dtoType)
                     .withIgnoreLeadingWhiteSpace(true)

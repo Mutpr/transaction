@@ -3,7 +3,7 @@ package com.transaction.boot.DTO;
 import com.opencsv.bean.CsvBindByName;
 import com.opencsv.bean.CsvDate;
 
-import java.util.Date;
+import java.time.LocalDate;
 
 public class shopDTO {
 
@@ -16,9 +16,9 @@ public class shopDTO {
     private String shopName;
     @CsvBindByName(column = "reg_date")
     @CsvDate("yyyy-MM-dd")
-    private Date regDate;
+    private LocalDate regDate;
 
-    public shopDTO(String shopID, String shopName, Date regDate) {
+    public shopDTO(String shopID, String shopName, LocalDate regDate) {
         this.shopID = shopID;
         this.shopName = shopName;
         this.regDate = regDate;
@@ -40,11 +40,11 @@ public class shopDTO {
         this.shopName = shopName;
     }
 
-    public Date getRegDate() {
+    public LocalDate getRegDate() {
         return regDate;
     }
 
-    public void setRegDate(Date regDate) {
+    public void setRegDate(LocalDate regDate) {
         this.regDate = regDate;
     }
 }

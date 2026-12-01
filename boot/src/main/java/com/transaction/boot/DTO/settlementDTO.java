@@ -3,7 +3,7 @@ package com.transaction.boot.DTO;
 import com.opencsv.bean.CsvBindByName;
 import com.opencsv.bean.CsvDate;
 
-import java.util.Date;
+import java.time.LocalDate;
 
 public class settlementDTO {
 
@@ -16,11 +16,11 @@ public class settlementDTO {
     private String transID;
     @CsvBindByName(column = "settled_at")
     @CsvDate("yyyy-MM-dd")
-    private Date settledDate;
+    private LocalDate settledDate;
     @CsvBindByName(column = "gross_amount")
     private int amount;
 
-    public settlementDTO(int settleID, String shopID, String transID, Date settledDate, int amount) {
+    public settlementDTO(int settleID, String shopID, String transID, LocalDate settledDate, int amount) {
         this.settleID = settleID;
         this.shopID = shopID;
         this.transID = transID;
@@ -52,11 +52,11 @@ public class settlementDTO {
         this.transID = transID;
     }
 
-    public Date getSettledDate() {
+    public LocalDate getSettledDate() {
         return settledDate;
     }
 
-    public void setSettledDate(Date settledDate) {
+    public void setSettledDate(LocalDate settledDate) {
         this.settledDate = settledDate;
     }
 
