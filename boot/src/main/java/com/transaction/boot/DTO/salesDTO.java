@@ -1,9 +1,6 @@
 package com.transaction.boot.DTO;
 
 import com.opencsv.bean.CsvBindByName;
-import com.opencsv.bean.CsvDate;
-
-import java.util.Date;
 
 public class salesDTO {
 
@@ -14,14 +11,14 @@ public class salesDTO {
     @CsvBindByName(column = "transaction_id")
     private String transID;
     @CsvBindByName(column = "sold_at")
-    @CsvDate("yyyy-MM-dd")
-    private Date soldDate;
+//    @CsvDate("yyyy-MM-dd")
+    private String soldDate;
     @CsvBindByName(column = "shop_id")
     private String shopID;
     @CsvBindByName(column = "gross_amount")
     private int amount;
 
-    public salesDTO(int salesID, String transID, Date soldDate, String shopID, int amount) {
+    public salesDTO(int salesID, String transID, String soldDate, String shopID, int amount) {
         this.salesID = salesID;
         this.transID = transID;
         this.soldDate = soldDate;
@@ -33,13 +30,13 @@ public class salesDTO {
         this.salesID = salesID;
     }
 
-    public salesDTO(String transID) {
-        this.transID = transID;
-    }
-
-    public salesDTO(Date soldDate) {
-        this.soldDate = soldDate;
-    }
+//    public salesDTO(String transID) {
+//        this.transID = transID;
+//    }
+//
+//    public salesDTO(String soldDate) {
+//        this.soldDate = soldDate;
+//    }
 
     public int getSalesID() {
         return salesID;
@@ -57,11 +54,11 @@ public class salesDTO {
         this.transID = transID;
     }
 
-    public Date getSoldDate() {
+    public String getSoldDate() {
         return soldDate;
     }
 
-    public void setSoldDate(Date soldDate) {
+    public void setSoldDate(String soldDate) {
         this.soldDate = soldDate;
     }
 

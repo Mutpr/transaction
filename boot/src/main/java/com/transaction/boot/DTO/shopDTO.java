@@ -1,10 +1,21 @@
 package com.transaction.boot.DTO;
 
+import com.opencsv.bean.CsvBindByName;
+import com.opencsv.bean.CsvDate;
+
 import java.util.Date;
 
 public class shopDTO {
+
+    public shopDTO() {
+    }
+    @CsvBindByName(column = "shop_id")
     private String shopID;
+
+    @CsvBindByName(column = "shop_name")
     private String shopName;
+    @CsvBindByName(column = "reg_date")
+    @CsvDate("yyyy-MM-dd")
     private Date regDate;
 
     public shopDTO(String shopID, String shopName, Date regDate) {

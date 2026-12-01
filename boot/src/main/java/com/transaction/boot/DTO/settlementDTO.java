@@ -1,12 +1,23 @@
 package com.transaction.boot.DTO;
 
+import com.opencsv.bean.CsvBindByName;
+import com.opencsv.bean.CsvDate;
+
 import java.util.Date;
 
 public class settlementDTO {
+
+    public settlementDTO() {
+    }
     private int settleID;
+    @CsvBindByName(column = "shop_id")
     private String shopID;
+    @CsvBindByName(column = "transaction_id")
     private String transID;
+    @CsvBindByName(column = "settled_at")
+    @CsvDate("yyyy-MM-dd")
     private Date settledDate;
+    @CsvBindByName(column = "gross_amount")
     private int amount;
 
     public settlementDTO(int settleID, String shopID, String transID, Date settledDate, int amount) {

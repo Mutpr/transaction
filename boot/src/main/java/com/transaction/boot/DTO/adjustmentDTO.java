@@ -1,16 +1,32 @@
 package com.transaction.boot.DTO;
 
+import com.opencsv.bean.CsvBindByName;
+import com.opencsv.bean.CsvDate;
+
+import java.util.Date;
+
 public class adjustmentDTO {
+
+    public adjustmentDTO() {
+    }
     private int adjID;
-    private int settleID;
-    private int transID;
+    @CsvBindByName(column = "shop_id")
+    private String shopID;
+    @CsvBindByName(column = "transaction_id")
+    private String transID;
+
+    @CsvBindByName(column = "settled_at")
+    @CsvDate("yyyy-MM-dd")
+    private Date settleDate;
+
+    @CsvBindByName(column = "gross_amount")
     private int adjAmount;
 
-
-    public adjustmentDTO(int adjID, int settleID, int transID, int adjAmount) {
+    public adjustmentDTO(int adjID, String shopID, String transID, Date settleDate, int adjAmount) {
         this.adjID = adjID;
-        this.settleID = settleID;
+        this.shopID = shopID;
         this.transID = transID;
+        this.settleDate = settleDate;
         this.adjAmount = adjAmount;
     }
 
@@ -22,20 +38,28 @@ public class adjustmentDTO {
         this.adjID = adjID;
     }
 
-    public int getSettleID() {
-        return settleID;
+    public String getShopID() {
+        return shopID;
     }
 
-    public void setSettleID(int settleID) {
-        this.settleID = settleID;
+    public void setShopID(String shopID) {
+        this.shopID = shopID;
     }
 
-    public int getTransID() {
+    public String getTransID() {
         return transID;
     }
 
-    public void setTransID(int transID) {
+    public void setTransID(String transID) {
         this.transID = transID;
+    }
+
+    public Date getSettleDate() {
+        return settleDate;
+    }
+
+    public void setSettleDate(Date settleDate) {
+        this.settleDate = settleDate;
     }
 
     public int getAdjAmount() {
