@@ -46,12 +46,14 @@ public class CSVReadController {
 
         for (shopDTO shop : shops) {
             String shopId = shop.getShopID();
+            String shopName = shop.getShopName();
+            String shopRegDate = shop.getRegDate();
 
-            if (ids.add(shopId)) {
+            if (shopId != null && !shopId.isBlank() && !shopName.isBlank() && !shopRegDate.isBlank()) {
                 uploadableShops.add(shop);
 
                 // 처음 나온 ID일 때만 출력
-                System.out.println(shop.getShopID() + ", " + shop.getShopName() + ", " + shop.getRegDate());
+                System.out.println(shopId + ", " + shopName + ", " + shopRegDate);
             }
             // 20261202 내일 목표 어떤 값에 null 있으면 업로드 안되도록 수정
         }
