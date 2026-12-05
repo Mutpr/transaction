@@ -3,8 +3,8 @@
   <component name="ProjectModuleManager">
     <modules>
       <module fileurl="file://$PROJECT_DIR$/.idea/boot.iml" filepath="$PROJECT_DIR$/.idea/boot.iml" />
-      <module fileurl="file://$PROJECT_DIR$/.idea/modules/boot.boot.main~1.iml" filepath="$PROJECT_DIR$/.idea/modules/boot.boot.main~1.iml" />
-      <module fileurl="file://$PROJECT_DIR$/.idea/modules/boot.boot.test~1.iml" filepath="$PROJECT_DIR$/.idea/modules/boot.boot.test~1.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/boot.boot.main.iml" filepath="$PROJECT_DIR$/.idea/modules/boot.boot.main.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/boot.boot.test.iml" filepath="$PROJECT_DIR$/.idea/modules/boot.boot.test.iml" />
     </modules>
   </component>
 </project>

@@ -45,18 +45,26 @@ public class CSVReadController {
         List<shopDTO> uploadableShops = new ArrayList<>();
 
         for (shopDTO shop : shops) {
+            if (shop == null) {
+                continue;
+            }
+
             String shopId = shop.getShopID();
             String shopName = shop.getShopName();
             String shopRegDate = shop.getRegDate();
 
-            if (shopId != null && !shopId.isBlank() && !shopName.isBlank() && !shopRegDate.isBlank()) {
-                uploadableShops.add(shop);
-
-                // 처음 나온 ID일 때만 출력
-                System.out.println(shopId + ", " + shopName + ", " + shopRegDate);
+            if (shopId == null || shopId.isBlank()
+                    || shopName == null || shopName.isBlank()
+                    || shopRegDate == null || shopRegDate.isBlank()) {
+                continue; // 이 행 전체를 제외하고 다음 행 처리
             }
-            // 20261202 내일 목표 어떤 값에 null 있으면 업로드 안되도록 수정
+
+            uploadableShops.add(shop);
         }
+
+        System.out.println(uploadableShops);
+    }
+}
 //        List<String> ids = shops.stream()
 //                .map(shopDTO::getShopID)
 //                .distinct()
@@ -64,8 +72,8 @@ public class CSVReadController {
 //        for(String id: ids){
 //            System.out.println(id);
 //        }
-    }
-}
+//    }
+//}
 //
 //    @PostMapping("/upload/sales")
 //    //거래파일 업로드
