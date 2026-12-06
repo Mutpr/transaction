@@ -20,7 +20,7 @@ public class CSVReadService {
         BufferedReader br = null;
         try (BufferedReader reader = new BufferedReader(
                 new InputStreamReader(
-                        BOMInputStream.builder()
+                        BOMInputStream.builder() //CSV BOM 때문에 shopID 못 받아오는 오류 해결을 위한 코드
                                         .setInputStream(file.getInputStream())
                                                 .get(),StandardCharsets.UTF_8))) {
             List<T> rows = new CsvToBeanBuilder<T>(reader)
