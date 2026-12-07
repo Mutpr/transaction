@@ -15,9 +15,9 @@ public class salesDTO {
     @CsvBindByName(column = "shop_id")
     private String shopID;
     @CsvBindByName(column = "gross_amount")
-    private int amount;
+    private String amount;
 
-    public salesDTO(int salesID, String transID, String soldDate, String shopID, int amount) {
+    public salesDTO(int salesID, String transID, String soldDate, String shopID, String amount) {
         this.salesID = salesID;
         this.transID = transID;
         this.soldDate = soldDate;
@@ -61,11 +61,11 @@ public class salesDTO {
         this.shopID = shopID;
     }
 
-    public int getAmount() {
+    public String getAmount() {
         return amount;
     }
 
-    public void setAmount(int amount) {
+    public void setAmount(String amount) {
         this.amount = amount;
     }
 }

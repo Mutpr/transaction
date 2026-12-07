@@ -5,6 +5,7 @@ import com.transaction.boot.DTO.salesDTO;
 import com.transaction.boot.DTO.settlementDTO;
 import com.transaction.boot.DTO.shopDTO;
 import com.transaction.boot.service.CSVReadService;
+import com.transaction.boot.service.SalesValidationService;
 import com.transaction.boot.service.ShopValidationService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -20,9 +21,12 @@ import java.util.*;
 public class CSVReadController {
     private final CSVReadService csvReadService;
     private final ShopValidationService shopService;
-    public CSVReadController(CSVReadService csvReadService, ShopValidationService shopService) {
+    private final SalesValidationService salesService;
+
+    public CSVReadController(CSVReadService csvReadService, ShopValidationService shopService, SalesValidationService salesService) {
         this.csvReadService = csvReadService;
         this.shopService = shopService;
+        this.salesService = salesService;
     }
 
     @PostMapping("/upload")
@@ -49,7 +53,6 @@ public class CSVReadController {
         List<Map<String, String>> nonUploadableShops = new ArrayList<>(); // 업로드 불가능한 목록 리스트
 
         Map<String, Object> result = new LinkedHashMap<>();
-
 
         for (int i=0; i<shops.size(); i++) {
             shopDTO shop = shops.get(i);
@@ -80,7 +83,7 @@ public class CSVReadController {
                     || !isValidShopID
                     || !isValidDate) {
                 Map<String, String> shopList = new HashMap<>();
-                shopList.put("row", String.valueOf(i+1));
+                shopList.put("row", String.valueOf(i+2));
                 shopList.put("shopId", shop.getShopID());
                 //ID 자체가 없는 경우
                 if(shopId.isBlank()){
@@ -133,29 +136,59 @@ public class CSVReadController {
                 continue;
             }
 
-            String transId = sale.getTransID();
             String soldDate = sale.getSoldDate();
+            String transID = sale.getTransID();
             String shopID = sale.getShopID();
-            int amount = sale.getAmount();
+            String amount = sale.getAmount();
 
             Map<String, String> rejectedRow = new HashMap<>();
             rejectedRow.put("row", String.valueOf(i + 2)); // 첫 줄이 헤더인 경우
 
+            boolean isValidDate = salesService.isValidRegDateFormat(soldDate);
+            boolean isValidAmount = salesService.isValidIntFormat(amount);
+            boolean isValidTransID = salesService.isValidID(transID);
             /**
              shopID, name, regDate 없는것부터 먼저 처리 후
              shopID 예외값 처리 1. shop-000x 형태 아닌 경우(정규식) 2. shopID 중복(set 이용)
              **/
-            if (transId.isBlank() || soldDate.isBlank() || shopID.isBlank() || amount == 0) {
+            if (soldDate.isBlank()|| transID.isBlank()||shopID.isBlank()
+                    || !isValidDate || !isValidAmount || !isValidTransID) {
                 Map<String, String> salesList = new HashMap<>();
-                salesList.put("row", String.valueOf(i+1));
+                salesList.put("row", String.valueOf(i+2));
+                //transID 자체가 없는 경우
+                if(transID.isBlank()){
+                    salesList.put("reason", "transID 누락");
+                //shopID 없는 경우(후에 오라클 데이터 넣으면서 추가)
+                //날짜 데이터 오류
+                }else if(!isValidDate){
+                    salesList.put("reason", "유효하지 않은 날짜");
+                //금액 데이터 오류
+                }else if(!isValidAmount){
+                    salesList.put("reason", "유효하지 않은 금액");
+                //shopID 누락
+                } else if (shopID.isBlank()) {
+                    salesList.put("reason", "shopID 누락");
+                //transID 형식 오류
+                } else if (!isValidTransID) {
+                    salesList.put("reason", "transID 형식 오류");
+                }
+
                 nonUploadableSales.add(salesList);
                 continue; // 이 행 전체를 제외하고 다음 행 처리
             }
-            uploadableSales.add(sale);
 
-            result.put("accepted", uploadableSales);
-            result.put("rejected", nonUploadableSales);
+            // 앞의 검증을 통과한 ID만 확인하고, 이 줄에서 딱 한 번 호출
+            //transID 중복
+            if (!ids.add(transID)) {
+                rejectedRow.put("reason", "중복된 아이디");
+                nonUploadableSales.add(rejectedRow);
+                continue;
+            }
+            uploadableSales.add(sale);
         }
+
+        result.put("accepted", uploadableSales);
+        result.put("rejected", nonUploadableSales);
 
         return ResponseEntity.ok(result);
     }
