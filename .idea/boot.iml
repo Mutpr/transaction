@@ -14,5 +14,6 @@
     <orderEntry type="library" name="Gradle: org.springframework.boot:spring-boot:4.2.0" level="project" />
     <orderEntry type="library" name="Gradle: org.springframework.boot:spring-boot-autoconfigure:4.2.0" level="project" />
     <orderEntry type="library" name="Gradle: commons-io:commons-io:2.22.0" level="project" />
+    <orderEntry type="library" name="Gradle: com.oracle.database.jdbc:ojdbc17:23.26.4.0.0" level="project" />
   </component>
 </module>

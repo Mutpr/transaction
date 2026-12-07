@@ -5,6 +5,7 @@ import com.transaction.boot.DTO.salesDTO;
 import com.transaction.boot.DTO.settlementDTO;
 import com.transaction.boot.DTO.shopDTO;
 import com.transaction.boot.service.CSVReadService;
+import com.transaction.boot.service.ShopValidationService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -12,22 +13,16 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.time.DateTimeException;
-import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
-import java.time.format.ResolverStyle;
 import java.util.*;
 
 @RestController
 @RequestMapping("/api")
 public class CSVReadController {
     private final CSVReadService csvReadService;
-    private static final DateTimeFormatter REG_DATE_FORMATTER =
-            DateTimeFormatter.ofPattern("uuuu-MM-dd")
-                    .withResolverStyle(ResolverStyle.STRICT);
-
-    public CSVReadController(CSVReadService csvReadService) {
+    private final ShopValidationService shopService;
+    public CSVReadController(CSVReadService csvReadService, ShopValidationService shopService) {
         this.csvReadService = csvReadService;
+        this.shopService = shopService;
     }
 
     @PostMapping("/upload")
@@ -46,7 +41,7 @@ public class CSVReadController {
 
     @PostMapping("/upload/shops")
     //사업장 파일 업로드
-    public ResponseEntity<Map<String, Object>> uploadShopFile(@RequestParam("sales") MultipartFile shopsFile) throws Exception {
+    public ResponseEntity<Map<String, Object>> uploadShopFile(@RequestParam("shop") MultipartFile shopsFile) throws Exception {
         List<shopDTO> shops = csvReadService.readCSVByHeader(shopsFile, shopDTO.class);
         Set<String> ids = new HashSet<>();
 
@@ -70,8 +65,8 @@ public class CSVReadController {
             rejectedRow.put("row", String.valueOf(i + 2)); // 첫 줄이 헤더인 경우
             rejectedRow.put("shopId", shopId == null ? "" : shopId);
 
-            boolean isValidShopID = isValidShopIdFormat(shopId); // shopID 유효한지 검사
-            boolean isValidDate = isValidRegDateFormat(shopRegDate); // regDate 유효한지 검사
+            boolean isValidShopID = shopService.isValidShopIdFormat(shopId); // shopID 유효한지 검사
+            boolean isValidDate = shopService.isValidRegDateFormat(shopRegDate); // regDate 유효한지 검사
 
             /**
             shopID, name, regDate 없는것부터 먼저 처리 후
@@ -120,24 +115,48 @@ public class CSVReadController {
         return ResponseEntity.ok(result);
     }
 
-    // shop-000x 규칙인지 아닌지 확인하는 메소드
-    // length 2 넘는 놈, 정규식 안 맞는놈 찾아야됨
-    private boolean isValidShopIdFormat(String shopID) {
-        return shopID != null
-                && shopID.matches("^SHOP-[0-9]{4,15}$");
-    }
+    @PostMapping("/upload/sales")
+    //사업장 파일 업로드
+    public ResponseEntity<Map<String, Object>> uploadSaleFile(@RequestParam("sales") MultipartFile salesFile) throws Exception {
+        List<salesDTO> sales = csvReadService.readCSVByHeader(salesFile, salesDTO.class);
+        Set<String> ids = new HashSet<>();
 
-    /**regDate 규칙 맞는지 아닌지 확인하는 메소드
-     * 1. 날짜가 맞지 않음(ex 2026-99-99)
-     * 2. 날짜가 아니고 문자열임(ex. date-no-ex)
-     * 3. 날짜 형식이 2026-12-01 이 아니고 2026/12/01 이런 식임(이거는 치환해서 올려주고싶음)
-     */
-    private boolean isValidRegDateFormat(String regDate){
-        try{
-            LocalDate parsedDate = LocalDate.parse(regDate.trim(), REG_DATE_FORMATTER);
-            return true;
-        }catch (DateTimeException e){
-            return false;
+        List<salesDTO> uploadableSales = new ArrayList<>(); // 업로드 가능한 목록 리스트
+        List<Map<String, String>> nonUploadableSales = new ArrayList<>(); // 업로드 불가능한 목록 리스트
+
+        Map<String, Object> result = new LinkedHashMap<>();
+
+
+        for (int i=0; i<sales.size(); i++) {
+            salesDTO sale = sales.get(i);
+            if (sale == null) {
+                continue;
+            }
+
+            String transId = sale.getTransID();
+            String soldDate = sale.getSoldDate();
+            String shopID = sale.getShopID();
+            int amount = sale.getAmount();
+
+            Map<String, String> rejectedRow = new HashMap<>();
+            rejectedRow.put("row", String.valueOf(i + 2)); // 첫 줄이 헤더인 경우
+
+            /**
+             shopID, name, regDate 없는것부터 먼저 처리 후
+             shopID 예외값 처리 1. shop-000x 형태 아닌 경우(정규식) 2. shopID 중복(set 이용)
+             **/
+            if (transId.isBlank() || soldDate.isBlank() || shopID.isBlank() || amount == 0) {
+                Map<String, String> salesList = new HashMap<>();
+                salesList.put("row", String.valueOf(i+1));
+                nonUploadableSales.add(salesList);
+                continue; // 이 행 전체를 제외하고 다음 행 처리
+            }
+            uploadableSales.add(sale);
+
+            result.put("accepted", uploadableSales);
+            result.put("rejected", nonUploadableSales);
         }
+
+        return ResponseEntity.ok(result);
     }
 }

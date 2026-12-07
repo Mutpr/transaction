@@ -1,9 +1,6 @@
 package com.transaction.boot.DTO;
 
 import com.opencsv.bean.CsvBindByName;
-import com.opencsv.bean.CsvDate;
-
-import java.time.LocalDate;
 
 public class salesDTO {
 
@@ -14,14 +11,13 @@ public class salesDTO {
     @CsvBindByName(column = "transaction_id")
     private String transID;
     @CsvBindByName(column = "sold_at")
-    @CsvDate("yyyy-MM-dd")
-    private LocalDate soldDate;
+    private String soldDate;
     @CsvBindByName(column = "shop_id")
     private String shopID;
     @CsvBindByName(column = "gross_amount")
     private int amount;
 
-    public salesDTO(int salesID, String transID, LocalDate soldDate, String shopID, int amount) {
+    public salesDTO(int salesID, String transID, String soldDate, String shopID, int amount) {
         this.salesID = salesID;
         this.transID = transID;
         this.soldDate = soldDate;
@@ -49,11 +45,11 @@ public class salesDTO {
         this.transID = transID;
     }
 
-    public LocalDate getSoldDate() {
+    public String getSoldDate() {
         return soldDate;
     }
 
-    public void setSoldDate(LocalDate soldDate) {
+    public void setSoldDate(String soldDate) {
         this.soldDate = soldDate;
     }
 
