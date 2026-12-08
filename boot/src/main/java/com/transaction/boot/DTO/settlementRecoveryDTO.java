@@ -1,13 +1,10 @@
 package com.transaction.boot.DTO;
 
 import com.opencsv.bean.CsvBindByName;
-import com.opencsv.bean.CsvDate;
 
-import java.time.LocalDate;
+public class settlementRecoveryDTO {
 
-public class adjustmentDTO {
-
-    public adjustmentDTO() {
+    public settlementRecoveryDTO() {
     }
     private int adjID;
     @CsvBindByName(column = "shop_id")
@@ -16,13 +13,12 @@ public class adjustmentDTO {
     private String transID;
 
     @CsvBindByName(column = "settled_at")
-    @CsvDate("yyyy-MM-dd")
-    private LocalDate settleDate;
+    private String settleDate;
 
-    @CsvBindByName(column = "gross_amount")
-    private int adjAmount;
+    @CsvBindByName(column = "amount")
+    private String adjAmount;
 
-    public adjustmentDTO(int adjID, String shopID, String transID, LocalDate settleDate, int adjAmount) {
+    public settlementRecoveryDTO(int adjID, String shopID, String transID, String settleDate, String adjAmount) {
         this.adjID = adjID;
         this.shopID = shopID;
         this.transID = transID;
@@ -54,19 +50,19 @@ public class adjustmentDTO {
         this.transID = transID;
     }
 
-    public LocalDate getSettleDate() {
+    public String getSettledDate() {
         return settleDate;
     }
 
-    public void setSettleDate(LocalDate settleDate) {
+    public void setSettledDate(String settleDate) {
         this.settleDate = settleDate;
     }
 
-    public int getAdjAmount() {
+    public String getAdjAmount() {
         return adjAmount;
     }
 
-    public void setAdjAmount(int adjAmount) {
+    public void setAdjAmount(String adjAmount) {
         this.adjAmount = adjAmount;
     }
 }

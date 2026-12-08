@@ -1,9 +1,6 @@
 package com.transaction.boot.DTO;
 
 import com.opencsv.bean.CsvBindByName;
-import com.opencsv.bean.CsvDate;
-
-import java.time.LocalDate;
 
 public class settlementDTO {
 
@@ -15,12 +12,11 @@ public class settlementDTO {
     @CsvBindByName(column = "transaction_id")
     private String transID;
     @CsvBindByName(column = "settled_at")
-    @CsvDate("yyyy-MM-dd")
-    private LocalDate settledDate;
-    @CsvBindByName(column = "gross_amount")
-    private int amount;
+    private String settledDate;
+    @CsvBindByName(column = "amount")
+    private String amount;
 
-    public settlementDTO(int settleID, String shopID, String transID, LocalDate settledDate, int amount) {
+    public settlementDTO(int settleID, String shopID, String transID, String settledDate, String amount) {
         this.settleID = settleID;
         this.shopID = shopID;
         this.transID = transID;
@@ -52,19 +48,19 @@ public class settlementDTO {
         this.transID = transID;
     }
 
-    public LocalDate getSettledDate() {
+    public String getSettledDate() {
         return settledDate;
     }
 
-    public void setSettledDate(LocalDate settledDate) {
+    public void setSettledDate(String settledDate) {
         this.settledDate = settledDate;
     }
 
-    public int getAmount() {
+    public String getAmount() {
         return amount;
     }
 
-    public void setAmount(int amount) {
+    public void setAmount(String amount) {
         this.amount = amount;
     }
 }
