@@ -17,7 +17,6 @@ public class CSVReadService {
             MultipartFile file,
             Class<T> dtoType
     ) throws Exception {
-        BufferedReader br = null;
         try (BufferedReader reader = new BufferedReader(
                 new InputStreamReader(
                         BOMInputStream.builder() //CSV BOM 때문에 shopID 못 받아오는 오류 해결을 위한 코드

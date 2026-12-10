@@ -1,11 +1,12 @@
 package com.transaction.boot.controller;
 
-import com.transaction.boot.DTO.settlementRecoveryDTO;
 import com.transaction.boot.DTO.salesDTO;
 import com.transaction.boot.DTO.settlementDTO;
+import com.transaction.boot.DTO.settlementRecoveryDTO;
 import com.transaction.boot.DTO.shopDTO;
-import com.transaction.boot.service.*;
-import org.springframework.http.ResponseEntity;
+import com.transaction.boot.service.CSVReadService;
+import com.transaction.boot.service.CSVUploadService;
+import com.transaction.boot.service.CsvValidationService;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -18,30 +19,36 @@ import java.util.*;
 @RequestMapping("/api")
 public class CSVReadController {
     private final CSVReadService csvReadService;
-    private final CsvValidationService validationService;
+    private final CSVUploadService csvUploadService;
 
-    public CSVReadController(CSVReadService csvReadService, CsvValidationService validationService) {
+    public CSVReadController(CSVReadService csvReadService, CSVUploadService csvUploadService) {
         this.csvReadService = csvReadService;
-        this.validationService = validationService;
+        this.csvUploadService = csvUploadService;
     }
 
+    //한꺼번에 다 upload할 때
     @PostMapping("/upload")
-    public ResponseEntity<Map<String, Object>> upload(@RequestParam("sales") MultipartFile salesFile
-            , @RequestParam("settlements") MultipartFile settlementFile
-            , @RequestParam("shops") MultipartFile shopFile
-            , @RequestParam("settlement-recovery") MultipartFile adjFile) throws Exception {
-        Map<String, Object> result = new LinkedHashMap<>();
+    public Map<String, Map<String, Object>> uploadTest(
+            @RequestParam("shop") MultipartFile shopFile
+            , @RequestParam("sales") MultipartFile salesFile
+            , @RequestParam("settlement") MultipartFile settlementFile
+            , @RequestParam("settlement-recovery") MultipartFile settlementRecoveryFile
+    ) throws Exception {
+        Map<String, Map<String, Object>> result = new HashMap<>();
 
-        result.put("sales", csvReadService.readCSVByHeader(salesFile, salesDTO.class));
-        result.put("settlement", csvReadService.readCSVByHeader(settlementFile, settlementDTO.class));
-        result.put("shop", csvReadService.readCSVByHeader(shopFile, shopDTO.class));
-        result.put("adjustment", csvReadService.readCSVByHeader(adjFile, settlementRecoveryDTO.class));
-        return ResponseEntity.ok(result);
+        result.put("shop-data",uploadShopFile(shopFile));
+        result.put("sales-data",uploadSaleFile(salesFile));
+        result.put("settlement-data", uploadSettlementFile(settlementFile));
+        result.put("settlement-recovery-data",uploadSettlementRecoveryFile(settlementRecoveryFile));
+
+        csvUploadService.upload(result);
+        return result;
     }
+
 
     @PostMapping("/upload/shops")
     //사업장 파일 업로드
-    public ResponseEntity<Map<String, Object>> uploadShopFile(@RequestParam("shop") MultipartFile shopsFile) throws Exception {
+    public Map<String, Object> uploadShopFile(@RequestParam("shop") MultipartFile shopsFile) throws Exception {
         List<shopDTO> shops = csvReadService.readCSVByHeader(shopsFile, shopDTO.class);
         Set<String> ids = new HashSet<>();
 
@@ -103,20 +110,18 @@ public class CSVReadController {
                 nonUploadableShops.add(rejectedRow);
                 continue;
             }
-
             uploadableShops.add(shop);
 
             result.put("accepted", uploadableShops);
             result.put("rejected", nonUploadableShops);
-
         }
-
-        return ResponseEntity.ok(result);
+        csvUploadService.shopUpload(result);
+        return result;
     }
 
     @PostMapping("/upload/sales")
     //사업장 파일 업로드
-    public ResponseEntity<Map<String, Object>> uploadSaleFile(@RequestParam("sales") MultipartFile salesFile) throws Exception {
+    public Map<String, Object> uploadSaleFile(@RequestParam("sales") MultipartFile salesFile) throws Exception {
         List<salesDTO> sales = csvReadService.readCSVByHeader(salesFile, salesDTO.class);
         Set<String> ids = new HashSet<>();
 
@@ -171,7 +176,6 @@ public class CSVReadController {
                 }else if (!isValidShopID){
                     salesList.put("reason", "shopID 형식 오류");
                 }
-
                 nonUploadableSales.add(salesList);
                 continue; // 이 행 전체를 제외하고 다음 행 처리
             }
@@ -189,11 +193,11 @@ public class CSVReadController {
         result.put("accepted", uploadableSales);
         result.put("rejected", nonUploadableSales);
 
-        return ResponseEntity.ok(result);
+        return result;
     }
 
     @PostMapping("/upload/settlement")
-    public ResponseEntity<Map<String, Object>> uploadSettlementFile (@RequestParam("settlement") MultipartFile settlementFile) throws Exception {
+    public Map<String, Object> uploadSettlementFile (@RequestParam("settlement") MultipartFile settlementFile) throws Exception {
         List<settlementDTO> settlements = csvReadService.readCSVByHeader(settlementFile, settlementDTO.class);
         Set<String> ids = new HashSet<>();
 
@@ -242,6 +246,7 @@ public class CSVReadController {
                 }
                 //상점데이터랑 매치 데이터 없는 경우 오라클 추가하고 넣어야됨
                 //거래데이터랑 매치 데이터 없는 경우 오라클 추가하고 넣어야됨
+                //거래데이터(sales) 보다 큰 숫자 안 나와야 함 (서비스로 빼서 추가)
                 nonUploadableSettlement.add(settlementList);
                 continue; // 이 행 전체를 제외하고 다음 행 처리
             }
@@ -254,11 +259,11 @@ public class CSVReadController {
         result.put("rejected", nonUploadableSettlement);
         result.put("rejected-rows", nonUploadableSettlement.size());
 
-        return ResponseEntity.ok(result);
+        return result;
     }
 
     @PostMapping("/upload/settlement-recovery")
-    public ResponseEntity<Map<String, Object>> uploadSettlementRecoveryFile (@RequestParam("settlement-recovery") MultipartFile settlementRecoveryFile) throws Exception {
+    public Map<String, Object> uploadSettlementRecoveryFile (@RequestParam("settlement-recovery") MultipartFile settlementRecoveryFile) throws Exception {
         List<settlementRecoveryDTO> settlementRecoveries = csvReadService.readCSVByHeader(settlementRecoveryFile, settlementRecoveryDTO.class);
         Set<String> ids = new HashSet<>();
 
@@ -311,8 +316,10 @@ public class CSVReadController {
                 }else if(!isValidAmount){
                     settlementList.put("reason", "금액 데이터 오류");
                 }
-                //상점데이터랑 매치 데이터 없는 경우 오라클 추가하고 넣어야됨
-                //거래데이터랑 매치 데이터 없는 경우 오라클 추가하고 넣어야됨
+                //상점 데이터랑 매치 데이터 없는 경우 오라클 추가하고 넣어야 됨
+                //거래 데이터랑 매치 데이터 없는 경우 오라클 추가하고 넣어야 됨
+                //정산 데이터랑 매치 데이터 없는 경우 오라클 추가하고 넣어야 됨
+                // 정산(settlement) 데이터와 추가정산(settlement-recovery) 데이터 더했을때 거래(sales) 데이터보다 숫자 크지 않아야 함(서비스로 추가)
                 nonUploadableSettlementRecovery.add(settlementList);
                 continue; // 이 행 전체를 제외하고 다음 행 처리
             }
@@ -325,6 +332,6 @@ public class CSVReadController {
         result.put("rejected", nonUploadableSettlementRecovery);
         result.put("rejected-rows", nonUploadableSettlementRecovery.size());
 
-        return ResponseEntity.ok(result);
+        return result;
     }
 }
