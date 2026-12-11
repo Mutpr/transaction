@@ -4,8 +4,7 @@ package com.transaction.boot.DAO;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
-import java.util.HashSet;
-import java.util.Set;
+import java.util.List;
 
 @Repository
 public class ShopDAO {
@@ -15,9 +14,9 @@ public class ShopDAO {
         this.jdbcTemplate = jdbcTemplate;
     }
 
-    public Set<String> findAllShopIds() {
+    public List<String> findAllShopIds() {
         String sql = "select TRIM(shopId) as shopId from shop";   // CHAR 컬럼이면 공백 제거
-        return new HashSet<>(jdbcTemplate.query(sql, (rs, n) -> rs.getString("shopId")));
+        return jdbcTemplate.query(sql, (rs, n) -> rs.getString("shopId"));
     }
 
 }

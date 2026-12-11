@@ -1,11 +1,11 @@
 package com.transaction.boot.service;
 
 import com.transaction.boot.DAO.ShopDAO;
+import com.transaction.boot.DTO.shopDTO;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 
 
 //업로드전 2차 검증작업
@@ -20,25 +20,25 @@ public class CSVUploadService {
     }
     @Transactional
     public void upload(Map<String, Map<String, Object>> result){
-        Object shop = result.get("shop");
-        Object sales = result.get("sales");
-        Object settlement = result.get("settlement");
-        Object settlementRecovery = result.get("settlement-recovery");
+        Map<String, Object> shop = result.get("shop");
+        Map<String, Object> sales = result.get("sales");
+        Map<String, Object> settlement = result.get("settlement");
+        Map<String, Object> settlementRecovery = result.get("settlement-recovery");
     }
 
     @Transactional
-    public void shopUpload(Map<String, Object> shop){
-        Object shopList = shop.get("shop");
-        System.out.println("shopList: "+shopList);
-        Set<String> result = shopDAO.findAllShopIds();
-        if(!result.isEmpty()){ //id에 중복값이 있으면 제외시키는 코드 만들어져야함(controller 참고)
-            for(String id: result){
-                System.out.println("id: "+id);
-            }
-        }else{ // 중복값 없으면 전부 shopDAO 통해서 insert 시킬수 있도록 해야함
-
+    public List<Map<String, String>> shopUpload(List<shopDTO> uploadableShops){
+        List<String> result = shopDAO.findAllShopIds();
+        List<Map<String, String>> nonUploadableShops = new ArrayList<>();
+        for(int i=0; i<uploadableShops.size(); i++){
+            shopDTO shop = uploadableShops.get(i);
         }
+        for(String row: result){
+            System.out.println(row);
+        }
+        return nonUploadableShops;
     }
+
 
     @Transactional
     public void salesUpload(Map<String, Map<String, Object>> shop){

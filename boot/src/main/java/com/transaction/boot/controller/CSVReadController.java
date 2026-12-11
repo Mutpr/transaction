@@ -115,7 +115,7 @@ public class CSVReadController {
             result.put("accepted", uploadableShops);
             result.put("rejected", nonUploadableShops);
         }
-        csvUploadService.shopUpload(result);
+        csvUploadService.shopUpload(uploadableShops);
         return result;
     }
 
