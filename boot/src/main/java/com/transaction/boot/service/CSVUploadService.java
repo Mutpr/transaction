@@ -25,18 +25,11 @@ public class CSVUploadService {
         Map<String, Object> settlement = result.get("settlement");
         Map<String, Object> settlementRecovery = result.get("settlement-recovery");
     }
-
     @Transactional
-    public List<Map<String, String>> shopUpload(List<shopDTO> uploadableShops){
-        List<String> result = shopDAO.findAllShopIds();
-        List<Map<String, String>> nonUploadableShops = new ArrayList<>();
-        for(int i=0; i<uploadableShops.size(); i++){
-            shopDTO shop = uploadableShops.get(i);
+    public void insertShops(List<shopDTO> shops) {
+        if (!shops.isEmpty()) {
+            shopDAO.insertShops(shops);
         }
-        for(String row: result){
-            System.out.println(row);
-        }
-        return nonUploadableShops;
     }
 
 

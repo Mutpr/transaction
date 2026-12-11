@@ -1,5 +1,6 @@
 package com.transaction.boot.controller;
 
+import com.transaction.boot.DAO.ShopDAO;
 import com.transaction.boot.DTO.salesDTO;
 import com.transaction.boot.DTO.settlementDTO;
 import com.transaction.boot.DTO.settlementRecoveryDTO;
@@ -20,15 +21,18 @@ import java.util.*;
 public class CSVReadController {
     private final CSVReadService csvReadService;
     private final CSVUploadService csvUploadService;
+    private final ShopDAO shopDAO;
 
-    public CSVReadController(CSVReadService csvReadService, CSVUploadService csvUploadService) {
+    public CSVReadController(CSVReadService csvReadService, CSVUploadService csvUploadService
+                                , ShopDAO shopDAO) {
         this.csvReadService = csvReadService;
         this.csvUploadService = csvUploadService;
+        this.shopDAO = shopDAO;
     }
 
     //한꺼번에 다 upload할 때
     @PostMapping("/upload")
-    public Map<String, Map<String, Object>> uploadTest(
+    public Map<String, Map<String, Object>> uploadAll(
             @RequestParam("shop") MultipartFile shopFile
             , @RequestParam("sales") MultipartFile salesFile
             , @RequestParam("settlement") MultipartFile settlementFile
@@ -50,7 +54,9 @@ public class CSVReadController {
     //사업장 파일 업로드
     public Map<String, Object> uploadShopFile(@RequestParam("shop") MultipartFile shopsFile) throws Exception {
         List<shopDTO> shops = csvReadService.readCSVByHeader(shopsFile, shopDTO.class);
+
         Set<String> ids = new HashSet<>();
+        Set<String> existingIds = new HashSet<>(shopDAO.findAllShopIds());
 
         List<shopDTO> uploadableShops = new ArrayList<>(); // 업로드 가능한 목록 리스트
         List<Map<String, String>> nonUploadableShops = new ArrayList<>(); // 업로드 불가능한 목록 리스트
@@ -84,7 +90,8 @@ public class CSVReadController {
                     || shopRegDate == null
                     || shopRegDate.isBlank()
                     || !isValidShopID
-                    || !isValidDate) {
+                    || !isValidDate
+                    || existingIds.contains(shopId)) {
                 Map<String, String> shopList = new HashMap<>();
                 shopList.put("row", String.valueOf(i+2));
                 shopList.put("shopId", shop.getShopID());
@@ -99,6 +106,10 @@ public class CSVReadController {
                 //유효하지 않은 날짜인 경우
                 else if(!isValidDate){
                     shopList.put("reason", "유효하지 않은 날짜");
+                }
+                //DB에 이미 존재하는 ID인 경우
+                else if(existingIds.contains(shopId)){
+                    shopList.put("reason", "DB에 이미 존재하는 아이디");
                 }
                 nonUploadableShops.add(shopList);
                 continue; // 이 행 전체를 제외하고 다음 행 처리
@@ -115,7 +126,8 @@ public class CSVReadController {
             result.put("accepted", uploadableShops);
             result.put("rejected", nonUploadableShops);
         }
-        csvUploadService.shopUpload(uploadableShops);
+        csvUploadService.insertShops(uploadableShops);
+        //insert 문 추가
         return result;
     }
 

@@ -1,6 +1,7 @@
 package com.transaction.boot.DAO;
 
 
+import com.transaction.boot.DTO.shopDTO;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
@@ -19,4 +20,10 @@ public class ShopDAO {
         return jdbcTemplate.query(sql, (rs, n) -> rs.getString("shopId"));
     }
 
+    public void insertShops(List<shopDTO> accepted) {
+        String sql = "insert into shop (shopID, shopName, regDate) values (?,?,?)";
+        for(shopDTO list: accepted){
+            jdbcTemplate.update(sql, list.getShopID(), list.getShopName(), list.getRegDate());
+        }
+    }
 }
