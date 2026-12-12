@@ -1,11 +1,14 @@
 package com.transaction.boot.service;
 
+import com.transaction.boot.DAO.SalesDAO;
 import com.transaction.boot.DAO.ShopDAO;
+import com.transaction.boot.DTO.salesDTO;
 import com.transaction.boot.DTO.shopDTO;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.*;
+import java.util.List;
+import java.util.Map;
 
 
 //업로드전 2차 검증작업
@@ -13,10 +16,12 @@ import java.util.*;
 public class CSVUploadService {
     private final CSVReadService csvReadService;
     private final ShopDAO shopDAO;
+    private final SalesDAO salesDAO;
 
-    public CSVUploadService(CSVReadService csvReadService, ShopDAO shopDAO) {
+    public CSVUploadService(CSVReadService csvReadService, ShopDAO shopDAO, SalesDAO salesDAO) {
         this.csvReadService = csvReadService;
         this.shopDAO = shopDAO;
+        this.salesDAO = salesDAO;
     }
     @Transactional
     public void upload(Map<String, Map<String, Object>> result){
@@ -34,8 +39,10 @@ public class CSVUploadService {
 
 
     @Transactional
-    public void salesUpload(Map<String, Map<String, Object>> shop){
-
+    public void insertSales(List<salesDTO> sales){
+        if(!sales.isEmpty()){
+            salesDAO.insertSales(sales);
+        }
     }
 
     @Transactional

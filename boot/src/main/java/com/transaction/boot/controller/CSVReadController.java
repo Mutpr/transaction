@@ -1,5 +1,6 @@
 package com.transaction.boot.controller;
 
+import com.transaction.boot.DAO.SalesDAO;
 import com.transaction.boot.DAO.ShopDAO;
 import com.transaction.boot.DTO.salesDTO;
 import com.transaction.boot.DTO.settlementDTO;
@@ -22,12 +23,14 @@ public class CSVReadController {
     private final CSVReadService csvReadService;
     private final CSVUploadService csvUploadService;
     private final ShopDAO shopDAO;
+    private final SalesDAO salesDAO;
 
     public CSVReadController(CSVReadService csvReadService, CSVUploadService csvUploadService
-                                , ShopDAO shopDAO) {
+                                , ShopDAO shopDAO, SalesDAO salesDAO) {
         this.csvReadService = csvReadService;
         this.csvUploadService = csvUploadService;
         this.shopDAO = shopDAO;
+        this.salesDAO = salesDAO;
     }
 
     //한꺼번에 다 upload할 때
@@ -135,7 +138,8 @@ public class CSVReadController {
     //사업장 파일 업로드
     public Map<String, Object> uploadSaleFile(@RequestParam("sales") MultipartFile salesFile) throws Exception {
         List<salesDTO> sales = csvReadService.readCSVByHeader(salesFile, salesDTO.class);
-        Set<String> ids = new HashSet<>();
+
+        Set<String> shopIds = salesDAO.findAllShopIds(); //여기서 shopid 목록 찾은거 accept로 넘어가야함
 
         List<salesDTO> uploadableSales = new ArrayList<>(); // 업로드 가능한 목록 리스트
         List<Map<String, String>> nonUploadableSales = new ArrayList<>(); // 업로드 불가능한 목록 리스트
@@ -150,7 +154,6 @@ public class CSVReadController {
             }
 
             String soldDate = sale.getSoldDate();
-            String transID = sale.getTransID();
             String shopID = sale.getShopID();
             String amount = sale.getAmount();
 
@@ -159,52 +162,46 @@ public class CSVReadController {
 
             boolean isValidDate = CsvValidationService.isValidRegDateFormat(soldDate);
             boolean isValidAmount = CsvValidationService.isValidAmountFormat(amount);
-            boolean isValidTransID = CsvValidationService.isValidTransID(transID);
             boolean isValidShopID = CsvValidationService.isValidShopIdFormat(shopID);
             /**
              shopID, name, regDate 없는것부터 먼저 처리 후
              shopID 예외값 처리 1. shop-000x 형태 아닌 경우(정규식) 2. shopID 중복(set 이용)
              **/
-            if (soldDate.isBlank()|| transID.isBlank()||shopID.isBlank()
-                    || !isValidDate || !isValidAmount || !isValidTransID || !isValidShopID) {
+            if (soldDate.isBlank()||shopID.isBlank()
+                    || !isValidDate || !isValidAmount || !isValidShopID
+                    || !shopIds.contains(shopID)){   // DB에 등록된 사업장 (1번만 조회).contains(shopID)) {
                 Map<String, String> salesList = new HashMap<>();
-                salesList.put("row", String.valueOf(i+2));
+                salesList.put("row", String.valueOf(i + 2));
                 //transID 자체가 없는 경우
-                if(transID.isBlank()){
-                    salesList.put("reason", "transID 누락");
                 //shopID 없는 경우(후에 오라클 데이터 넣으면서 추가)
                 //날짜 데이터 오류
-                }else if(!isValidDate){
+                if (!isValidDate) {
                     salesList.put("reason", "유효하지 않은 날짜");
-                //금액 데이터 오류
-                }else if(!isValidAmount){
+                    //금액 데이터 오류
+                } else if (!isValidAmount) {
                     salesList.put("reason", "유효하지 않은 금액");
-                //shopID 누락
+                    //shopID 누락
                 } else if (shopID.isBlank()) {
                     salesList.put("reason", "shopID 누락");
-                //transID 형식 오류
-                } else if (!isValidTransID) {
-                    salesList.put("reason", "transID 형식 오류");
-                }else if (!isValidShopID){
+                    //transID 형식 오류
+                } else if (!isValidShopID) {
                     salesList.put("reason", "shopID 형식 오류");
+                    //없는 사업장 ID
+                } else if(shopIds.contains(shopID)){
+                    salesList.put("reason", "없는 shop");
                 }
                 nonUploadableSales.add(salesList);
                 continue; // 이 행 전체를 제외하고 다음 행 처리
-            }
-
-            // 앞의 검증을 통과한 ID만 확인하고, 이 줄에서 딱 한 번 호출
-            //transID 중복
-            if (!ids.add(transID)) {
-                rejectedRow.put("reason", "중복된 아이디");
-                nonUploadableSales.add(rejectedRow);
-                continue;
             }
             uploadableSales.add(sale);
         }
 
         result.put("accepted", uploadableSales);
+        result.put("accepted-count", uploadableSales.size());
         result.put("rejected", nonUploadableSales);
+        result.put("rejected-count", nonUploadableSales.size());
 
+        csvUploadService.insertSales(uploadableSales); //insert
         return result;
     }
 

@@ -8,8 +8,6 @@ public class salesDTO {
     }
 
     private int salesID;
-    @CsvBindByName(column = "transaction_id")
-    private String transID;
     @CsvBindByName(column = "sold_at")
     private String soldDate;
     @CsvBindByName(column = "shop_id")
@@ -17,9 +15,8 @@ public class salesDTO {
     @CsvBindByName(column = "gross_amount")
     private String amount;
 
-    public salesDTO(int salesID, String transID, String soldDate, String shopID, String amount) {
+    public salesDTO(int salesID, String soldDate, String shopID, String amount) {
         this.salesID = salesID;
-        this.transID = transID;
         this.soldDate = soldDate;
         this.shopID = shopID;
         this.amount = amount;
@@ -35,14 +32,6 @@ public class salesDTO {
 
     public void setSalesID(int salesID) {
         this.salesID = salesID;
-    }
-
-    public String getTransID() {
-        return transID;
-    }
-
-    public void setTransID(String transID) {
-        this.transID = transID;
     }
 
     public String getSoldDate() {
