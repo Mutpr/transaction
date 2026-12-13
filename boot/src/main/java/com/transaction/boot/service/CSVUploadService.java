@@ -1,8 +1,10 @@
 package com.transaction.boot.service;
 
 import com.transaction.boot.DAO.SalesDAO;
+import com.transaction.boot.DAO.SettlementDAO;
 import com.transaction.boot.DAO.ShopDAO;
 import com.transaction.boot.DTO.salesDTO;
+import com.transaction.boot.DTO.settlementDTO;
 import com.transaction.boot.DTO.shopDTO;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,11 +19,14 @@ public class CSVUploadService {
     private final CSVReadService csvReadService;
     private final ShopDAO shopDAO;
     private final SalesDAO salesDAO;
+    private final SettlementDAO settlementDAO;
 
-    public CSVUploadService(CSVReadService csvReadService, ShopDAO shopDAO, SalesDAO salesDAO) {
+    public CSVUploadService(CSVReadService csvReadService
+                            , ShopDAO shopDAO, SalesDAO salesDAO, SettlementDAO settlementDAO) {
         this.csvReadService = csvReadService;
         this.shopDAO = shopDAO;
         this.salesDAO = salesDAO;
+        this.settlementDAO = settlementDAO;
     }
     @Transactional
     public void upload(Map<String, Map<String, Object>> result){
@@ -46,8 +51,10 @@ public class CSVUploadService {
     }
 
     @Transactional
-    public void settlementUpload(Map<String, Map<String, Object>> shop){
-        //settlementService 에서 작업해야할 거 있음
+    public void insertSettlement(List<settlementDTO>settlement){
+        if(!settlement.isEmpty()){
+            settlementDAO.insertSettlement(settlement);
+        }
     }
 
     public void settlementRecoveryupload(Map<String, Map<String, Object>> shop){

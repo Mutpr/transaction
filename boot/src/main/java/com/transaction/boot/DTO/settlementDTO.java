@@ -9,17 +9,17 @@ public class settlementDTO {
     private int settleID;
     @CsvBindByName(column = "shop_id")
     private String shopID;
-    @CsvBindByName(column = "transaction_id")
-    private String transID;
+    @CsvBindByName(column = "sales_id")
+    private String salesID;
     @CsvBindByName(column = "settled_at")
     private String settledDate;
     @CsvBindByName(column = "amount")
     private String amount;
 
-    public settlementDTO(int settleID, String shopID, String transID, String settledDate, String amount) {
+    public settlementDTO(int settleID, String shopID, String salesID, String settledDate, String amount) {
         this.settleID = settleID;
         this.shopID = shopID;
-        this.transID = transID;
+        this.salesID = salesID;
         this.settledDate = settledDate;
         this.amount = amount;
     }
@@ -40,12 +40,12 @@ public class settlementDTO {
         this.shopID = shopID;
     }
 
-    public String getTransID() {
-        return transID;
+    public String getSalesID() {
+        return salesID;
     }
 
-    public void setTransID(String transID) {
-        this.transID = transID;
+    public void setSalesID(String salesID) {
+        this.salesID = salesID;
     }
 
     public String getSettledDate() {
