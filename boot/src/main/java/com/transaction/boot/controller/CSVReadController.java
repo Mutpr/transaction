@@ -2,15 +2,13 @@ package com.transaction.boot.controller;
 
 import com.transaction.boot.DAO.SalesDAO;
 import com.transaction.boot.DAO.SettlementDAO;
+import com.transaction.boot.DAO.SettlementRecoveryDAO;
 import com.transaction.boot.DAO.ShopDAO;
 import com.transaction.boot.DTO.salesDTO;
 import com.transaction.boot.DTO.settlementDTO;
 import com.transaction.boot.DTO.settlementRecoveryDTO;
 import com.transaction.boot.DTO.shopDTO;
-import com.transaction.boot.service.CSVReadService;
-import com.transaction.boot.service.CSVUploadService;
-import com.transaction.boot.service.CsvValidationService;
-import com.transaction.boot.service.SettlementService;
+import com.transaction.boot.service.*;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -28,16 +26,21 @@ public class CSVReadController {
     private final SalesDAO salesDAO;
     private final SettlementDAO settlementDAO;
     private final SettlementService settlementService;
+    private final SettlementRecoveryDAO settlementRecoveryDAO;
+    private final SettlementRecoveryService settlementRecoveryService;
 
     public CSVReadController(CSVReadService csvReadService, CSVUploadService csvUploadService
+                                , SettlementRecoveryService settlementRecoveryService
                                 , ShopDAO shopDAO, SalesDAO salesDAO
-                                , SettlementDAO settlementDAO, SettlementService settlementService) {
+                                , SettlementDAO settlementDAO, SettlementService settlementService, SettlementRecoveryDAO settlementRecoveryDAO) {
         this.csvReadService = csvReadService;
         this.csvUploadService = csvUploadService;
+        this.settlementRecoveryService = settlementRecoveryService;
         this.shopDAO = shopDAO;
         this.salesDAO = salesDAO;
         this.settlementDAO = settlementDAO;
         this.settlementService = settlementService;
+        this.settlementRecoveryDAO = settlementRecoveryDAO;
     }
 
     //한꺼번에 다 upload할 때
@@ -290,9 +293,13 @@ public class CSVReadController {
     @PostMapping("/upload/settlement-recovery")
     public Map<String, Object> uploadSettlementRecoveryFile (@RequestParam("settlement-recovery") MultipartFile settlementRecoveryFile) throws Exception {
         List<settlementRecoveryDTO> settlementRecoveries = csvReadService.readCSVByHeader(settlementRecoveryFile, settlementRecoveryDTO.class);
-        Set<String> ids = new HashSet<>();
 
-        List<settlementRecoveryDTO> uploadableSettlementRecovery = new ArrayList<>(); // 업로드 가능한 목록 리스트
+        Set<String> shopList    = new HashSet<>(salesDAO.findAllShopIds());              // ★ [9]  사업장 목록
+        Set<String> salesList   = new HashSet<>(settlementDAO.findAllsalesIds());        // ★ [10] 판매 ID 목록
+        Set<String> settledList = settlementRecoveryDAO.findAllSettledSalesIds();                // ★ [11] 정산된 판매 ID 목록
+        Map<String, Long> pendingRecovery = new HashMap<>();                             // ★ [12] 이번 파일에서 통과한 판매 ID별 누적액
+
+        List<settlementRecoveryDTO> uploadableSettlementRecovery = new ArrayList<>();
         List<Map<String, String>> nonUploadableSettlementRecovery = new ArrayList<>(); // 업로드 불가능한 목록 리스트
 
         Map<String, Object> result = new LinkedHashMap<>();
@@ -304,58 +311,70 @@ public class CSVReadController {
             }
 
             String shopID = settlementRecovery.getShopID();
-            String transID = settlementRecovery.getTransID();
+            String salesID = settlementRecovery.getSalesID();
             String settledDate = settlementRecovery.getSettledDate();
             String amount = settlementRecovery.getAdjAmount();
 
             boolean isValidSettleDate = CsvValidationService.isValidRegDateFormat(settledDate);
             boolean isValidShopID = CsvValidationService.isValidShopIdFormat(shopID);
-            boolean isValidTransID = CsvValidationService.isValidTransID(transID);
+            boolean isValidSalesID = CsvValidationService.isValidSalesID(salesID);
             boolean isValidAmount = CsvValidationService.isValidAmountFormat(amount);
 
-            //기본값 검증
+            boolean existsShop    = shopList.contains(shopID);                                // ★ [9]
+            boolean existsSales   = salesList.contains(salesID);                              // ★ [10]
+            boolean existsSettled = settledList.contains(salesID);                            // ★ [11]
+            long pending = pendingRecovery.getOrDefault(salesID, 0L);
+            boolean isValidRecovery = settlementRecoveryService.isValidRecoveryAmount(salesID, amount, pending);
+
             if(shopID == null || shopID.isBlank() ||
-                    transID == null || transID.isBlank() ||
+                    salesID == null || salesID.isBlank() ||
                     settledDate == null ||settledDate.isBlank() ||
                     amount == null || amount.isBlank() ||
                     !isValidSettleDate ||
                     !isValidShopID ||
-                    !isValidTransID ||
-                    !isValidAmount){
+                    !isValidSalesID ||
+                    !isValidAmount ||
+                    !existsShop || !existsSales || !existsSettled || !isValidRecovery){          // ★ 조건 추가
                 Map<String, String> settlementList = new HashMap<>();
                 settlementList.put("row", String.valueOf(i+2));
-                if(shopID.isBlank()){
+                if(shopID == null || shopID.isBlank()){                                       // ★ null 체크 추가
                     settlementList.put("reason","shopID 누락");
-                }else if(transID.isBlank()){
+                }else if(salesID == null || salesID.isBlank()){                               // ★
                     settlementList.put("reason","transID 누락");
-                } else if(settledDate.isBlank()){
+                } else if(settledDate == null || settledDate.isBlank()){                      // ★
                     settlementList.put("reason","settledDate 누락");
-                }else if(amount.isBlank()){
+                }else if(amount == null || amount.isBlank()){                                 // ★
                     settlementList.put("reason","금액 누락");
                 } else if(!isValidSettleDate){
                     settlementList.put("reason","날짜 형식 오류");
                 }else if(!isValidShopID){
                     settlementList.put("reason", "상점 ID 형식 오류");
-                }else if(!isValidTransID){
+                }else if(!isValidSalesID){
                     settlementList.put("reason", "거래 ID 형식 오류");
                 }else if(!isValidAmount){
                     settlementList.put("reason", "금액 데이터 오류");
+                }else if(!existsShop){                                                        // ★ [9]
+                    settlementList.put("reason", "없는 사업장 데이터");
+                }else if(!existsSales){                                                       // ★ [10]
+                    settlementList.put("reason", "없는 거래 데이터");
+                }else if(!existsSettled){                                                     // ★ [11]
+                    settlementList.put("reason", "정산 내역 없는 거래");
+                }else if(!isValidRecovery){                                                   // ★ [12]
+                    settlementList.put("reason", "추가 정산 금액 초과");
                 }
-                //상점 데이터랑 매치 데이터 없는 경우 오라클 추가하고 넣어야 됨
-                //거래 데이터랑 매치 데이터 없는 경우 오라클 추가하고 넣어야 됨
-                //정산 데이터랑 매치 데이터 없는 경우 오라클 추가하고 넣어야 됨
-                // 정산(settlement) 데이터와 추가정산(settlement-recovery) 데이터 더했을때 거래(sales) 데이터보다 숫자 크지 않아야 함(서비스로 추가)
                 nonUploadableSettlementRecovery.add(settlementList);
                 continue; // 이 행 전체를 제외하고 다음 행 처리
             }
-
             uploadableSettlementRecovery.add(settlementRecovery);
+            pendingRecovery.merge(salesID, Long.valueOf(amount.replace(",","")), Long::sum);
         }
 
         result.put("accepted", uploadableSettlementRecovery);
         result.put("accepted-rows", uploadableSettlementRecovery.size());
         result.put("rejected", nonUploadableSettlementRecovery);
         result.put("rejected-rows", nonUploadableSettlementRecovery.size());
+
+        csvUploadService.settlementRecoveryupload(uploadableSettlementRecovery);
 
         return result;
     }

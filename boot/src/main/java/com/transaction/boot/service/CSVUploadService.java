@@ -2,9 +2,11 @@ package com.transaction.boot.service;
 
 import com.transaction.boot.DAO.SalesDAO;
 import com.transaction.boot.DAO.SettlementDAO;
+import com.transaction.boot.DAO.SettlementRecoveryDAO;
 import com.transaction.boot.DAO.ShopDAO;
 import com.transaction.boot.DTO.salesDTO;
 import com.transaction.boot.DTO.settlementDTO;
+import com.transaction.boot.DTO.settlementRecoveryDTO;
 import com.transaction.boot.DTO.shopDTO;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,13 +22,16 @@ public class CSVUploadService {
     private final ShopDAO shopDAO;
     private final SalesDAO salesDAO;
     private final SettlementDAO settlementDAO;
+    private final SettlementRecoveryDAO settlementRecoveryDAO;
 
     public CSVUploadService(CSVReadService csvReadService
-                            , ShopDAO shopDAO, SalesDAO salesDAO, SettlementDAO settlementDAO) {
+                            , ShopDAO shopDAO, SalesDAO salesDAO, SettlementDAO settlementDAO
+                            , SettlementRecoveryDAO settlementRecoveryDAO) {
         this.csvReadService = csvReadService;
         this.shopDAO = shopDAO;
         this.salesDAO = salesDAO;
         this.settlementDAO = settlementDAO;
+        this.settlementRecoveryDAO = settlementRecoveryDAO;
     }
     @Transactional
     public void upload(Map<String, Map<String, Object>> result){
@@ -57,8 +62,10 @@ public class CSVUploadService {
         }
     }
 
-    public void settlementRecoveryupload(Map<String, Map<String, Object>> shop){
-        //settlementRecoveryService에서 작업해야할 거 있음
+    public void settlementRecoveryupload(List<settlementRecoveryDTO> settlementRecovery){
+        if(!settlementRecovery.isEmpty()){
+            settlementRecoveryDAO.insertSettlementRecovery(settlementRecovery);
+        }
     }
 
 

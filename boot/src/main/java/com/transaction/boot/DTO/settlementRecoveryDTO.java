@@ -9,8 +9,8 @@ public class settlementRecoveryDTO {
     private int adjID;
     @CsvBindByName(column = "shop_id")
     private String shopID;
-    @CsvBindByName(column = "transaction_id")
-    private String transID;
+    @CsvBindByName(column = "sales_id")
+    private String salesID;
 
     @CsvBindByName(column = "settled_at")
     private String settleDate;
@@ -18,10 +18,10 @@ public class settlementRecoveryDTO {
     @CsvBindByName(column = "amount")
     private String adjAmount;
 
-    public settlementRecoveryDTO(int adjID, String shopID, String transID, String settleDate, String adjAmount) {
+    public settlementRecoveryDTO(int adjID, String shopID, String salesID, String settleDate, String adjAmount) {
         this.adjID = adjID;
         this.shopID = shopID;
-        this.transID = transID;
+        this.salesID = salesID;
         this.settleDate = settleDate;
         this.adjAmount = adjAmount;
     }
@@ -42,12 +42,12 @@ public class settlementRecoveryDTO {
         this.shopID = shopID;
     }
 
-    public String getTransID() {
-        return transID;
+    public String getSalesID() {
+        return salesID;
     }
 
-    public void setTransID(String transID) {
-        this.transID = transID;
+    public void setSalesID(String transID) {
+        this.salesID = transID;
     }
 
     public String getSettledDate() {

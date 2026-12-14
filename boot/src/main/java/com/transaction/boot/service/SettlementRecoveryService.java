@@ -1,9 +1,26 @@
 package com.transaction.boot.service;
 
 
+import com.transaction.boot.DAO.SettlementRecoveryDAO;
 import org.springframework.stereotype.Service;
 
 @Service
 public class SettlementRecoveryService {
-    // 정산(settlement) 데이터와 추가정산(settlement-recovery) 데이터 더했을때 거래(sales) 데이터보다 숫자 크지 않아야 함(서비스로 추가)
+    private final SettlementRecoveryDAO settlementRecoveryDAO;
+    public SettlementRecoveryService(SettlementRecoveryDAO settlementRecoveryDAO){
+        this.settlementRecoveryDAO = settlementRecoveryDAO;
+    }
+    public boolean isValidRecoveryAmount(String salesID, String amount, long pendingInFile) {
+        long adjAmount;
+        try {
+            adjAmount = Long.parseLong(amount.trim().replace(",", ""));
+        } catch (NumberFormatException e) {
+            return false;
+        }
+        long salesAmount = settlementRecoveryDAO.findSalesAmount(salesID);
+        long settled     = settlementRecoveryDAO.sumSettledAmount(salesID);
+        long recovered   = settlementRecoveryDAO.sumRecoveredAmount(salesID);
+
+        return settled + recovered + pendingInFile + adjAmount <= salesAmount;
+    }
 }
