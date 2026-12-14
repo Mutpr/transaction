@@ -224,6 +224,7 @@ public class CSVReadController {
         List<settlementDTO> uploadableSettlement = new ArrayList<>(); // 업로드 가능한 목록 리스트
         List<Map<String, String>> nonUploadableSettlement = new ArrayList<>(); // 업로드 불가능한 목록 리스트
 
+        Map<String, Long> pendingSettlement = new HashMap<>();
         Map<String, Object> result = new LinkedHashMap<>();
 
         for (int i=0; i<settlements.size(); i++) {
@@ -236,6 +237,13 @@ public class CSVReadController {
             String salesID = settlement.getSalesID();
             String settledDate = settlement.getSettledDate();
             String amount = settlement.getAmount();
+
+            boolean isValidAmountFormat = CsvValidationService.isValidAmountFormat(amount);   // 기존 형식 검사
+
+            long pending = (salesID == null) ? 0L : pendingSettlement.getOrDefault(salesID, 0L);
+            boolean isValidSettleAmount = isValidAmountFormat
+                    && CsvValidationService.isValidSalesID(salesID)
+                    && settlementService.isValidAmount(salesID, amount, pending);
 
             // ★ 수정: 사유를 하나만 정하는 if-else 한 줄로 정리 (조건 목록과 사유 목록이 어긋나지 않게)
             String reason = null;
@@ -259,7 +267,7 @@ public class CSVReadController {
                 reason = "없는 거래 데이터";
             } else if (!shopList.contains(shopID)) {
                 reason = "없는 사업장 데이터";
-            } else if (!settlementService.isValidAmount(shopID, amount)) {      // ★ 수정: 형식 검사 통과 후에만 호출
+            } else if (!isValidSettleAmount) {      // ★ 수정: 형식 검사 통과 후에만 호출
                 reason = "옳지 않은 정산 금액";
             }
 
@@ -270,15 +278,14 @@ public class CSVReadController {
                 nonUploadableSettlement.add(settlementList);
                 continue; // 이 행 전체를 제외하고 다음 행 처리
             }
-
             uploadableSettlement.add(settlement);
+            pendingSettlement.merge(salesID, Long.parseLong(amount.replace(",", "").trim()), Long::sum);
         }
 
         result.put("accepted", uploadableSettlement);
         result.put("accepted-rows", uploadableSettlement.size());
         result.put("rejected", nonUploadableSettlement);
         result.put("rejected-rows", nonUploadableSettlement.size());
-
 
         csvUploadService.insertSettlement(uploadableSettlement);
 

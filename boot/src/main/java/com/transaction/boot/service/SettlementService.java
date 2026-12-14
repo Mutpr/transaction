@@ -11,15 +11,10 @@ public class SettlementService {
     }
 
     //실제 거래 금액보다 정산 금액이 큰지 아닌지 판별하는 메소드
-    public boolean isValidAmount(String shopID, String amount) {
-        if (amount == null || amount.isBlank()) return false;
-        long totalAmount = settlementDAO.calSalesMoney(shopID.trim());
-        long settledAmount;
-        try {
-            settledAmount = Long.parseLong(amount.trim().replace(",", ""));
-        } catch (NumberFormatException e) {
-            return false;
-        }
-        return settledAmount >= 0 && totalAmount >= settledAmount;
+    public boolean isValidAmount(String salesID, String amount, long pendingInFile) {
+        long adj      = Long.parseLong(amount.replace(",", "").trim());
+        long sales    = settlementDAO.findSalesAmount(salesID);
+        long settled  = settlementDAO.sumSettledAmount(salesID);
+        return settled + pendingInFile + adj <= sales;
     }
 }

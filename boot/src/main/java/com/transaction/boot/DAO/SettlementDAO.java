@@ -38,4 +38,17 @@ public class SettlementDAO {
             ps.setLong(4, Long.parseLong(s.getAmount().replace(",", "")));
         });
     }
+
+    public long findSalesAmount(String salesId) {
+        String sql = "SELECT COALESCE(SUM(AMOUNT), 0) FROM SALES WHERE TRIM(SALESID) = ?";
+        Long v = jdbcTemplate.queryForObject(sql, Long.class, salesId.trim());
+        return v == null ? 0L : v;
+    }
+
+    // [12번용] 그 판매에 이미 들어간 최초 정산 합계
+    public long sumSettledAmount(String salesId) {
+        String sql = "SELECT COALESCE(SUM(AMOUNT), 0) FROM SETTLEMENT WHERE TRIM(SALESID) = ?";
+        Long v = jdbcTemplate.queryForObject(sql, Long.class, salesId.trim());
+        return v == null ? 0L : v;
+    }
 }
