@@ -1,11 +1,12 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import './App.css';
 import { MONTHS, SHOPS, SALES } from './sampleData.js';
-import { KINDS, uploadCsv, mockResult } from './api.js';
+import { KINDS, uploadCsv, mockResult, fetchShops, fetchMonths } from './api.js';
 
 const won = n => n.toLocaleString('ko-KR') + '원';
 const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
 const monthNo = v => Number(v.slice(5));
+
 
 // 거부 사유를 한눈에 보이도록 묶는 분류 (사유 문구로 판단)
 const CATS = [
@@ -27,7 +28,6 @@ function SummaryHeader({ month, onMonth }) {
   const rest = amt - init - add;
   const settleCount = sales.filter(s => s.init > 0).length + sales.filter(s => s.add > 0).length;
   const m = monthNo(month);
-
   return (
     <header className="top band">
       <div className="wrap">
@@ -68,7 +68,7 @@ function Meter({ amt, init, add }) {
   );
 }
 
-function BalanceStepper({ sale, shop, onShop, stage, onStage }) {
+function BalanceStepper({ sale, shop, onShop, shops, stage, onStage }) {
   const cards = sale && [
     {
       name: '최초 정산',
@@ -104,7 +104,7 @@ function BalanceStepper({ sale, shop, onShop, stage, onStage }) {
           <label className="pick">
             사업장
             <select value={shop} onChange={e => onShop(e.target.value)}>
-              {SHOPS.map(s => <option key={s}>{s}</option>)}
+              {shops.map(s => <option key={s}>{s}</option>)}
             </select>
           </label>
         </div>
@@ -282,7 +282,8 @@ function RejectedSummary({ kind, result }) {
 /* ---------------- 화면 ---------------- */
 export default function App() {
   const [month, setMonth] = useState(MONTHS[0].value);
-  const [shop, setShop] = useState(SHOPS[0]);
+  const [shops, setShops] = useState([]);   // 드롭다운 항목 (서버에서 받은 목록)
+  const [shop, setShop] = useState('');     // 지금 선택된 사업장
   const [stage, setStage] = useState(2);
   const [view, setView] = useState('accepted');
   const [kind, setKind] = useState('settle');
@@ -291,6 +292,13 @@ export default function App() {
   const [results, setResults] = useState(() => Object.fromEntries(KINDS.map(k => [k.key, mockResult(k.key)])));
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    fetchShops().then(list => {      // ① /api/shops 호출 → ["SHOP-0001", ...]
+      setShops(list);                // ② 드롭다운 항목 저장
+      if (list.length) setShop(list[0]);  // ③ 첫 번째를 기본 선택값으로
+    });
+  }, []);
 
   const rows = useMemo(() => (SALES[month] || [])
     .filter(s => s.shop === shop)
@@ -318,7 +326,7 @@ export default function App() {
   return (
     <>
       <SummaryHeader month={month} onMonth={setMonth} />
-      <BalanceStepper sale={tracked} shop={shop} onShop={setShop} stage={stage} onStage={setStage} />
+      <BalanceStepper sale={tracked} shop={shop} onShop={setShop} shops={shops} stage={stage} onStage={setStage} />
       <main className="band">
         <div className="wrap main">
           <div>

@@ -5,7 +5,7 @@ export const USE_API = true;
 
 // 파일 종류별 엔드포인트와 multipart 파라미터 이름. 컨트롤러의 @PostMapping / @RequestParam에 맞춰 주세요.
 export const KINDS = [
-  { key: 'shop', label: '사업장', file: 'shops.csv', url: '/api/upload/shops', param: 'shops',
+  { key: 'shop', label: '사업장', file: 'shops.csv', url: '/api/upload/shops', param: 'shop',
     cols: 'shop_id, shop_name, reg_date' },
   { key: 'sales', label: '판매', file: 'sales.csv', url: '/api/upload/sales', param: 'sales',
     cols: 'transaction_id, sold_at, shop_id, gross_amount' },
@@ -40,4 +40,14 @@ export async function uploadCsv(kindKey, file) {
 export function mockResult(kindKey) {
   const m = MOCK_UPLOAD_RESULTS[kindKey];
   return { accepted: m.accepted, rejected: m.rejected.map(([row, reason, value]) => ({ row, reason, value })) };
+}
+
+export async function fetchMonths(){
+  const res = await fetch('/api/shops');   // ← 이름은 months인데 요청은 shops로 감
+  return res.json();
+}
+
+export async function fetchShops() {
+  const res = await fetch('/api/shops');
+  return res.json();
 }

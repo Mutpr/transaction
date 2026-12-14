@@ -19,7 +19,7 @@ public class SalesDAO {
 
     //실제 존재하는 shopID인지 확인
     public Set<String> findAllShopIds() {
-        String sql = "SELECT TRIM(shopid) AS shopid FROM shop";
+        String sql = "SELECT TRIM(shopid) AS shopid FROM shop order by TRIM(shopid) ASC";
         return new HashSet<>(jdbcTemplate.query(sql, (rs, n) -> rs.getString("shopid")));
     }
 
@@ -32,5 +32,7 @@ public class SalesDAO {
             jdbcTemplate.update(sql, sales.getShopID(), sales.getSoldDate(), amount);
         }
     }
+
+    public
 
 }

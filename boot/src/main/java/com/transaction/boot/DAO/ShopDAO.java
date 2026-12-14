@@ -16,7 +16,7 @@ public class ShopDAO {
     }
 
     public List<String> findAllShopIds() {
-        String sql = "select TRIM(shopId) as shopId from shop";   // CHAR 컬럼이면 공백 제거
+        String sql = "select TRIM(shopId) as shopId from shop ORDER BY TRIM(SHOPID) ASC";   // CHAR 컬럼이면 공백 제거
         return jdbcTemplate.query(sql, (rs, n) -> rs.getString("shopId"));
     }
 
