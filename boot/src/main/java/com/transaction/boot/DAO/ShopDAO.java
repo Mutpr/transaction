@@ -26,4 +26,13 @@ public class ShopDAO {
             jdbcTemplate.update(sql, list.getShopID(), list.getShopName(), list.getRegDate());
         }
     }
+
+    public List<String> findShopIdsByMonth(String month) {
+        String sql = "SELECT DISTINCT TRIM(s.SHOPID) AS SHOPID " +
+                "FROM SALES s " +
+                "WHERE TO_CHAR(s.SOLDDATE, 'YYYY-MM') = ? " +
+                "  AND EXISTS (SELECT 1 FROM SETTLEMENT st WHERE TRIM(st.SALESID) = TRIM(s.SALESID)) " +
+                "ORDER BY SHOPID ASC";
+        return jdbcTemplate.query(sql, (rs, n) -> rs.getString("SHOPID"), month);
+    }
 }

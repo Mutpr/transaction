@@ -7,7 +7,7 @@ body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,"Noto Sans KR",s
 h1,h2,h3,.num{font-family:"Inter Tight","Noto Sans KR",sans-serif;letter-spacing:-.02em}
 .band{padding-block:clamp(24px,3.5vw,48px);padding-inline:max(5vw,16px)}
 .wrap{max-width:1240px;margin:0 auto}
-.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap; font-weight:bold;}
 button,select,input{font:inherit}
 :focus-visible{outline:3px solid var(--coral);outline-offset:2px}
 .scroll{overflow-x:auto}
@@ -26,7 +26,7 @@ button,select,input{font:inherit}
 .kpi+.kpi{padding-left:20px;border-left:1px solid #46557f}
 .kpi span{display:block;font-size:13px;color:var(--lime)}
 .kpi b{display:block;font-size:clamp(28px,3.4vw,40px);line-height:1.15}
-.kpi small{font-size:14px;color:#d6ddf3}
+.kpi small{font-size:15px;color:#d6ddf3}
 .kpi.alert b{color:var(--coral-on-band)}
 .sample{margin:14px 0 0;font-size:13px;color:#aab6d8}
 @media(max-width:600px){.kpi+.kpi{border-left:0;padding-left:0}}
@@ -35,10 +35,11 @@ button,select,input{font:inherit}
 .steps{background:color-mix(in srgb,#556eb1 8%,var(--bg));border-bottom:1px solid var(--line)}
 .steps-head{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between;margin-bottom:18px}
 .steps h2{font-size:20px;margin:0 0 4px}
+.steps h1{font-size:30px;margin:0 0 4px}
 .steps .lede{margin:0;color:var(--mute);font-size:15px}
 .steps .pick{color:var(--mute)}
 .steps .pick select{border-color:var(--line);background-color:var(--bg);color:var(--ink);background-image:linear-gradient(45deg,transparent 50%,var(--mute) 50%),linear-gradient(135deg,var(--mute) 50%,transparent 50%)}
-.track{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.track{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .stage{all:unset;box-sizing:border-box;cursor:pointer;display:grid;gap:8px;align-content:start;padding:16px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
 .stage:hover{border-color:var(--ok)}
 .stage:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
@@ -53,6 +54,11 @@ button,select,input{font:inherit}
 .meter i{display:block;height:100%;transition:width .5s ease}
 .meter .init{background:var(--ok)}
 .meter .add{background:var(--add)}
+.total-meter{display:grid;grid-template-columns:4.5em minmax(0,1fr);align-items:center;gap:12px;margin-top:16px}
+.total-meter b{font-size:20px;text-align:right}
+.total-meter b.neg{color:var(--coral)}
+.total-meter .meter{height:18px;border-radius:9px;background:light-dark(#dfe4ef,#2d3654)}
+.meter .restbar{background:var(--coral)}
 .none{padding:18px;border:1px dashed var(--line);border-radius:10px;color:var(--mute)}
 @media(max-width:700px){.track{grid-template-columns:minmax(0,1fr)}}
 
@@ -92,7 +98,7 @@ button,select,input{font:inherit}
 .views button{min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);background:var(--bg);color:var(--mute);font-size:14px;cursor:pointer}
 .views button[aria-pressed=true]{border-color:var(--ink);color:var(--ink);font-weight:600}
 .views button.bad[aria-pressed=true]{border-color:var(--coral);color:var(--coral)}
-.views small{font-weight:400;opacity:.8}
+.views small{font-weight:400;opacity:.8; font-size:13px}
 table.open{width:100%;border-collapse:collapse;font-size:15px}
 .open th{white-space:nowrap;font-size:13px;font-weight:500;color:var(--mute);text-align:right;padding:10px 12px;border-bottom:2px solid var(--ink)}
 .open th:nth-child(-n+2),.open td:nth-child(-n+2){text-align:left}

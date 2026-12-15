@@ -42,12 +42,16 @@ export function mockResult(kindKey) {
   return { accepted: m.accepted, rejected: m.rejected.map(([row, reason, value]) => ({ row, reason, value })) };
 }
 
-export async function fetchMonths(){
-  const res = await fetch('/api/shops');   // ← 이름은 months인데 요청은 shops로 감
+export async function fetchMonths() {
+  const res = await fetch('/api/months');
   return res.json();
 }
 
-export async function fetchShops() {
-  const res = await fetch('/api/shops');
+export async function fetchShops(month) {
+  const res = await fetch(`/api/shop?month=${month}`);
+  return res.json();
+}
+export async function fetchSales(month) {
+  const res = await fetch(`/api/sales?month=${month}`);
   return res.json();
 }
