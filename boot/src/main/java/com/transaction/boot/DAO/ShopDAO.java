@@ -16,7 +16,7 @@ public class ShopDAO {
     }
 
     public List<String> findAllShopIds() {
-        String sql = "select TRIM(shopId) as shopId from shop";   // CHAR 컬럼이면 공백 제거
+        String sql = "select TRIM(shopId) as shopId from shop ORDER BY TRIM(SHOPID) ASC";   // CHAR 컬럼이면 공백 제거
         return jdbcTemplate.query(sql, (rs, n) -> rs.getString("shopId"));
     }
 
@@ -25,5 +25,14 @@ public class ShopDAO {
         for(shopDTO list: accepted){
             jdbcTemplate.update(sql, list.getShopID(), list.getShopName(), list.getRegDate());
         }
+    }
+
+    public List<String> findShopIdsByMonth(String month) {
+        String sql = "SELECT DISTINCT TRIM(s.SHOPID) AS SHOPID " +
+                "FROM SALES s " +
+                "WHERE TO_CHAR(s.SOLDDATE, 'YYYY-MM') = ? " +
+                "  AND EXISTS (SELECT 1 FROM SETTLEMENT st WHERE TRIM(st.SALESID) = TRIM(s.SALESID)) " +
+                "ORDER BY SHOPID ASC";
+        return jdbcTemplate.query(sql, (rs, n) -> rs.getString("SHOPID"), month);
     }
 }
