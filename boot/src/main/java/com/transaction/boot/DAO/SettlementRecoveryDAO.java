@@ -41,6 +41,12 @@ public class SettlementRecoveryDAO {
         return v == null ? 0L : v;
     }
 
+    //이미 저장된 추가 정산 키 (판매ID|정산일|금액) - 재업로드 중복 확인
+    public Set<String> findAllRecoveryKeys() {
+        String sql = "SELECT TRIM(SALESID) || '|' || TO_CHAR(SETTLEDATE, 'YYYY-MM-DD') || '|' || ADJAMOUNT AS K FROM SETTLEMENTRECOVERY";
+        return new HashSet<>(jdbcTemplate.query(sql, (rs, n) -> rs.getString("K")));
+    }
+
     public void insertSettlementRecovery(List<settlementRecoveryDTO> list) {
         String sql = "INSERT INTO SETTLEMENTRECOVERY "
                 + "(ADJID, SHOPID, SALESID, SETTLEDATE, ADJAMOUNT) "

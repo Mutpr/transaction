@@ -24,13 +24,19 @@ public class SalesDAO {
         return new HashSet<>(jdbcTemplate.query(sql, (rs, n) -> rs.getString("shopid")));
     }
 
+    //이미 저장된 CSV 원본 거래 ID (재업로드 중복 확인)
+    public Set<String> findAllSourceTxIds() {
+        String sql = "SELECT TRIM(SOURCE_TXID) AS TXID FROM SALES WHERE SOURCE_TXID IS NOT NULL";
+        return new HashSet<>(jdbcTemplate.query(sql, (rs, n) -> rs.getString("TXID")));
+    }
+
     //insert
     public void insertSales(List<salesDTO> acceptedList){
-        String sql = "insert into sales (shopid, solddate, amount)" +
-                "values(?,?,?)";
+        String sql = "insert into sales (shopid, solddate, amount, source_txid)" +
+                "values(?,?,?,?)";
         for(salesDTO sales: acceptedList){
             String amount = sales.getAmount().replace(",","");
-            jdbcTemplate.update(sql, sales.getShopID(), sales.getSoldDate(), amount);
+            jdbcTemplate.update(sql, sales.getShopID(), sales.getSoldDate(), amount, sales.getTransactionID().trim());
         }
     }
 
@@ -38,7 +44,6 @@ public class SalesDAO {
         String sql = "SELECT DISTINCT TO_CHAR(s.SOLDDATE, 'YYYY-MM') AS sold_month\n" +
                 "FROM SALES s\n" +
                 "WHERE s.SOLDDATE IS NOT NULL\n" +
-                "  AND EXISTS (SELECT 1 FROM SETTLEMENT st WHERE TRIM(st.SALESID) = TRIM(s.SALESID))\n" +
                 "ORDER BY sold_month DESC";
         return jdbcTemplate.query(sql, (rs, n) -> rs.getString("sold_month"));
     }

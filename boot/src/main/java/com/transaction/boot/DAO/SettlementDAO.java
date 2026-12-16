@@ -20,6 +20,12 @@ public class SettlementDAO {
         return new HashSet<>(jdbcTemplate.query(sql, (rs, n) -> rs.getString("salesid")));
     }
 
+    //이미 저장된 정산 키 (판매ID|정산일|금액) - 재업로드 중복 확인
+    public Set<String> findAllSettlementKeys() {
+        String sql = "SELECT TRIM(SALESID) || '|' || TO_CHAR(SETTLEDATE, 'YYYY-MM-DD') || '|' || AMOUNT AS K FROM SETTLEMENT";
+        return new HashSet<>(jdbcTemplate.query(sql, (rs, n) -> rs.getString("K")));
+    }
+
     //거래 데이터보다 정산금액이 크면 안됨
     public long calSalesMoney(String shopId) {
         String sql = "SELECT COALESCE(SUM(amount), 0) FROM sales WHERE shopid = ?";

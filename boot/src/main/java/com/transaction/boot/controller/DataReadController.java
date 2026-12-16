@@ -40,5 +40,4 @@ public class DataReadController {
     public List<Map<String, Object>> getSalesStatus(@RequestParam("month") String month){
         return salesDAO.findSalesStatus(month);
     }
-
 }

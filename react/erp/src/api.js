@@ -25,7 +25,8 @@ function normalize(json) {
 
 export async function uploadCsv(kindKey, file) {
   const kind = KINDS.find(k => k.key === kindKey);
-  if (!USE_API || !file) {
+  if (!file) throw new Error('파일을 먼저 선택해 주세요.');
+  if (!USE_API) {
     await new Promise(r => setTimeout(r, 700));
     const m = MOCK_UPLOAD_RESULTS[kindKey];
     return { accepted: m.accepted, rejected: m.rejected.map(([row, reason, value]) => ({ row, reason, value })) };
@@ -42,16 +43,20 @@ export function mockResult(kindKey) {
   return { accepted: m.accepted, rejected: m.rejected.map(([row, reason, value]) => ({ row, reason, value })) };
 }
 
-export async function fetchMonths() {
-  const res = await fetch('/api/months');
+// 조회 공통: 서버가 에러(4xx/5xx)를 주면 에러 객체를 그대로 넘기지 않고 예외로 처리
+async function getJson(url) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`조회 실패 (${res.status}) ${url}`);
   return res.json();
 }
 
+export async function fetchMonths() {
+  return getJson('/api/months');
+}
+
 export async function fetchShops(month) {
-  const res = await fetch(`/api/shop?month=${month}`);
-  return res.json();
+  return getJson(`/api/shop?month=${month}`);
 }
 export async function fetchSales(month) {
-  const res = await fetch(`/api/sales?month=${month}`);
-  return res.json();
+  return getJson(`/api/sales?month=${month}`);
 }

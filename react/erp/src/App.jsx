@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import './App.css';
-import { KINDS, uploadCsv, mockResult, fetchShops, fetchMonths, fetchSales } from './api.js';
+import { KINDS, uploadCsv, fetchShops, fetchMonths, fetchSales } from './api.js';
 
 const won = n => n.toLocaleString('ko-KR') + '원';
 const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
@@ -9,10 +9,10 @@ const monthNo = v => (v ? Number(v.slice(5)) : '');
 
 // 거부 사유를 한눈에 보이도록 묶는 분류 (사유 문구로 판단)
 const CATS = [
-  { key: 'missing', label: '필수 값 누락', color: '#d08a2e', test: r => r.includes('누락') },
+  { key: 'missing', label: '필수 값 누락', color: '#d08a2e', test: r => /누락|공란/.test(r) },
   { key: 'format', label: '형식 오류', color: '#891717', test: r => /형식|유효하지|데이터 오류/.test(r) },
-  { key: 'ref', label: '없는 데이터 참조', color: '#556eb1', test: r => r.startsWith('없는') },
-  { key: 'dup', label: '중복', color: '#7a5aa8', test: r => r.includes('중복') },
+  { key: 'ref', label: '없는 데이터 참조', color: '#556eb1', test: r => r.startsWith('없는') || r.includes('내역 없는') },
+  { key: 'dup', label: '중복', color: '#7a5aa8', test: r => /중복|이미 존재/.test(r) },
   { key: 'rule', label: '금액 규칙 위반', color: '#2f7d7a', test: () => true },
 ];
 const catOf = reason => CATS.find(c => c.test(reason)).key;
@@ -143,7 +143,7 @@ function BalanceStepper({ sale, shop, onShop, shops, stage, onStage }) {
           <Meter sale={sale} stage={stage} />
           </>
         ) : (
-          <p className="none">이 달에는 {shop}의 추가 정산된 거래가 없어요.</p>
+            <p className="none">이 달에는 {shop}의 판매가 없어요.</p>
         )}
       </div>
     </section>
@@ -309,30 +309,36 @@ export default function App() {
   const [view, setView] = useState('accepted');
   const [kind, setKind] = useState('settle');
   const [files, setFiles] = useState({});
-  // 처음에는 검증용 파일의 마지막 업로드 결과를 보여줍니다. 실제 연동 시 빈 객체 {}로 시작하면 됩니다.
-  const [results, setResults] = useState(() => Object.fromEntries(KINDS.map(k => [k.key, mockResult(k.key)])));
+  const [results, setResults] = useState({});   // 업로드 결과 (파일 종류별)
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
+  const [reload, setReload] = useState(0);       // 업로드 성공할 때마다 +1 → 조회 다시 실행
 
   useEffect(() => {
-    fetchMonths().then(list => {     // /api/months → [{ value: '2026-11', label: '2026년 11월' }, ...]
-      setMonths(list);
-      if (list.length) setMonth(list[0].value);
-    });
-  }, []);
-
-  useEffect(() => {
-    if (!month) return;
-    fetchShops(month).then(list => {     // /api/shop?month=YYYY-MM → ["SHOP-0001", ...]
-      setShops(list);
-      setShop(prev => (list.includes(prev) ? prev : list[0] || ''));
-    });
-  }, [month]);
+    fetchMonths()                    // /api/months → [{ value: '2026-11' }, ...]
+      .then(list => {
+        setMonths(list);
+        setMonth(prev => (list.some(x => x.value === prev) ? prev : list[0]?.value || ''));   // 보던 달 유지
+      })
+      .catch(e => { setMonths([]); setError(e.message); });
+  }, [reload]);
 
   useEffect(() => {
     if (!month) return;
-    fetchSales(month).then(setSales);    // /api/sales?month=YYYY-MM
-  }, [month]);
+    fetchShops(month)                // /api/shop?month=YYYY-MM → ["SHOP-0001", ...]
+      .then(list => {
+        setShops(list);
+        setShop(prev => (list.includes(prev) ? prev : list[0] || ''));
+      })
+      .catch(e => { setShops([]); setError(e.message); });
+  }, [month, reload]);
+
+  useEffect(() => {
+    if (!month) return;
+    fetchSales(month)                // /api/sales?month=YYYY-MM
+      .then(setSales)
+      .catch(e => { setSales([]); setError(e.message); });
+  }, [month, reload]);
 
   // ④ 화면이 처음 뜰 때 한 번만
   const rows = useMemo(() => sales
@@ -341,16 +347,23 @@ export default function App() {
       const add = stage <= 1 ? 0 : s.add;
       return { ...s, add, rest: s.amt - s.init - add };
     }), [sales, shop, stage]);
-  const tracked = sales.filter(s => s.shop === shop).find(s => s.add > 0) || null;
+  // 단계 카드에 보여줄 판매 1건: 추가 정산 있는 건 → 최초 정산만 있는 건 → 정산 없는 건 순서로 선택
+  const shopSales = sales.filter(s => s.shop === shop);
+  const tracked = shopSales.find(s => s.add > 0) || shopSales.find(s => s.init > 0) || shopSales[0] || null;
 
   const result = results[kind] || null;
 
   async function upload() {
+    if (!files[kind]) {               // 파일 없이 누르면 서버에 보내지 않고 안내만
+      setError('파일을 먼저 선택해 주세요.');
+      return;
+    }
     setUploading(true);
     setError('');
     try {
       const r = await uploadCsv(kind, files[kind]);
       setResults(prev => ({ ...prev, [kind]: r }));
+      setReload(n => n + 1);   // 업로드 성공 → 월·사업장·판매 다시 조회
     } catch (e) {
       setError(e.message);
     } finally {

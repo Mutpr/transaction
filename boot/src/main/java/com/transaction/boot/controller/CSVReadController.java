@@ -9,6 +9,7 @@ import com.transaction.boot.DTO.settlementDTO;
 import com.transaction.boot.DTO.settlementRecoveryDTO;
 import com.transaction.boot.DTO.shopDTO;
 import com.transaction.boot.service.*;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -28,11 +29,13 @@ public class CSVReadController {
     private final SettlementService settlementService;
     private final SettlementRecoveryDAO settlementRecoveryDAO;
     private final SettlementRecoveryService settlementRecoveryService;
+    private final CSVValidationService csvValidationService;
 
     public CSVReadController(CSVReadService csvReadService, CSVUploadService csvUploadService
                                 , SettlementRecoveryService settlementRecoveryService
                                 , ShopDAO shopDAO, SalesDAO salesDAO
-                                , SettlementDAO settlementDAO, SettlementService settlementService, SettlementRecoveryDAO settlementRecoveryDAO) {
+                                , SettlementDAO settlementDAO, SettlementService settlementService, SettlementRecoveryDAO settlementRecoveryDAO
+                                , CSVValidationService csvValidationService) {
         this.csvReadService = csvReadService;
         this.csvUploadService = csvUploadService;
         this.settlementRecoveryService = settlementRecoveryService;
@@ -41,10 +44,12 @@ public class CSVReadController {
         this.settlementDAO = settlementDAO;
         this.settlementService = settlementService;
         this.settlementRecoveryDAO = settlementRecoveryDAO;
+        this.csvValidationService = csvValidationService;
     }
 
     //한꺼번에 다 upload할 때
     @PostMapping("/upload")
+    @Transactional(rollbackFor = Exception.class)   // 네 파일 중 하나라도 실패하면 전체 롤백
     public Map<String, Map<String, Object>> uploadAll(
             @RequestParam("shop") MultipartFile shopFile
             , @RequestParam("sales") MultipartFile salesFile
@@ -82,63 +87,17 @@ public class CSVReadController {
                 continue;
             }
 
-            String shopId = shop.getShopID();
-            String shopName = shop.getShopName();
-            String shopRegDate = shop.getRegDate();
-
-            Map<String, String> rejectedRow = new HashMap<>();
-            rejectedRow.put("row", String.valueOf(i + 2)); // 첫 줄이 헤더인 경우
-            rejectedRow.put("shopId", shopId == null ? "" : shopId);
-
-            boolean isValidShopID = CsvValidationService.isValidShopIdFormat(shopId); // shopID 유효한지 검사
-            boolean isValidDate = CsvValidationService.isValidRegDateFormat(shopRegDate); // regDate 유효한지 검사
-
-            /**
-            shopID, name, regDate 없는것부터 먼저 처리 후
-            shopID 예외값 처리 1. shop-000x 형태 아닌 경우(정규식) 2. shopID 중복(set 이용)
-             **/
-            if (shopId.isBlank()
-                    || shopName == null
-                    || shopName.isBlank()
-                    || shopRegDate == null
-                    || shopRegDate.isBlank()
-                    || !isValidShopID
-                    || !isValidDate
-                    || existingIds.contains(shopId)) {
-                Map<String, String> shopList = new HashMap<>();
-                shopList.put("row", String.valueOf(i+2));
-                shopList.put("shopId", shop.getShopID());
-                //ID 자체가 없는 경우
-                if(shopId.isBlank()){
-                    shopList.put("reason", "아이디 누락");
-                }
-                //유효하지 않은 아이디인 경우
-                else if(!isValidShopID){
-                    shopList.put("reason", "유효하지 않은 아이디");
-                }
-                //유효하지 않은 날짜인 경우
-                else if(!isValidDate){
-                    shopList.put("reason", "유효하지 않은 날짜");
-                }
-                //DB에 이미 존재하는 ID인 경우
-                else if(existingIds.contains(shopId)){
-                    shopList.put("reason", "DB에 이미 존재하는 아이디");
-                }
-                nonUploadableShops.add(shopList);
+            // 검사: 통과면 null, 반려면 {row, shopId, reason}
+            Map<String, String> rejected = CSVValidationService.checkShop(i + 2, shop, existingIds, ids);  // 첫 줄이 헤더라 +2
+            if (rejected != null) {
+                nonUploadableShops.add(rejected);
                 continue; // 이 행 전체를 제외하고 다음 행 처리
             }
-
-            // 앞의 검증을 통과한 ID만 확인하고, 이 줄에서 딱 한 번 호출
-            if (!ids.add(shopId)) {
-                rejectedRow.put("reason", "중복된 아이디");
-                nonUploadableShops.add(rejectedRow);
-                continue;
-            }
             uploadableShops.add(shop);
-
-            result.put("accepted", uploadableShops);
-            result.put("rejected", nonUploadableShops);
         }
+        result.put("accepted", uploadableShops);
+        result.put("rejected", nonUploadableShops);
+
         csvUploadService.insertShops(uploadableShops);
         //insert 문 추가
         return result;
@@ -150,6 +109,8 @@ public class CSVReadController {
         List<salesDTO> sales = csvReadService.readCSVByHeader(salesFile, salesDTO.class);
 
         Set<String> shopIds = salesDAO.findAllShopIds(); //여기서 shopid 목록 찾은거 accept로 넘어가야함
+        Set<String> existingTxIds = salesDAO.findAllSourceTxIds();   // DB에 이미 있는 원본 거래 ID
+        Set<String> seenTxIds = new HashSet<>();                      // 이 파일에서 통과한 원본 거래 ID
 
         List<salesDTO> uploadableSales = new ArrayList<>(); // 업로드 가능한 목록 리스트
         List<Map<String, String>> nonUploadableSales = new ArrayList<>(); // 업로드 불가능한 목록 리스트
@@ -162,44 +123,10 @@ public class CSVReadController {
                 continue;
             }
 
-            String soldDate = sale.getSoldDate();
-            String shopID = sale.getShopID();
-            String amount = sale.getAmount();
-
-            Map<String, String> rejectedRow = new HashMap<>();
-            rejectedRow.put("row", String.valueOf(i + 2)); // 첫 줄이 헤더인 경우
-
-            boolean isValidDate = CsvValidationService.isValidRegDateFormat(soldDate);
-            boolean isValidAmount = CsvValidationService.isValidAmountFormat(amount);
-            boolean isValidShopID = CsvValidationService.isValidShopIdFormat(shopID);
-            /**
-             shopID, name, regDate 없는것부터 먼저 처리 후
-             shopID 예외값 처리 1. shop-000x 형태 아닌 경우(정규식) 2. shopID 중복(set 이용)
-             **/
-            if (soldDate.isBlank()||shopID.isBlank()
-                    || !isValidDate || !isValidAmount || !isValidShopID
-                    || !shopIds.contains(shopID)){   // DB에 등록된 사업장 (1번만 조회).contains(shopID)) {
-                Map<String, String> salesList = new HashMap<>();
-                salesList.put("row", String.valueOf(i + 2));
-                //transID 자체가 없는 경우
-                //shopID 없는 경우(후에 오라클 데이터 넣으면서 추가)
-                //날짜 데이터 오류
-                if (!isValidDate) {
-                    salesList.put("reason", "유효하지 않은 날짜");
-                    //금액 데이터 오류
-                } else if (!isValidAmount) {
-                    salesList.put("reason", "유효하지 않은 금액");
-                    //shopID 누락
-                } else if (shopID.isBlank()) {
-                    salesList.put("reason", "shopID 누락");
-                    //transID 형식 오류
-                } else if (!isValidShopID) {
-                    salesList.put("reason", "shopID 형식 오류");
-                    //없는 사업장 ID
-                } else if(!shopIds.contains(shopID)){
-                    salesList.put("reason", "없는 shop");
-                }
-                nonUploadableSales.add(salesList);
+            // 검사: 통과면 null, 반려면 {row, reason}
+            Map<String, String> rejected = CSVValidationService.checkSales(i + 2, sale, shopIds, existingTxIds, seenTxIds);  // 첫 줄이 헤더라 +2
+            if (rejected != null) {
+                nonUploadableSales.add(rejected);
                 continue; // 이 행 전체를 제외하고 다음 행 처리
             }
             uploadableSales.add(sale);
@@ -225,6 +152,8 @@ public class CSVReadController {
         List<Map<String, String>> nonUploadableSettlement = new ArrayList<>(); // 업로드 불가능한 목록 리스트
 
         Map<String, Long> pendingSettlement = new HashMap<>();
+        Set<String> existingSettleKeys = settlementDAO.findAllSettlementKeys();   // DB에 이미 있는 정산 (판매ID|정산일|금액)
+        Set<String> seenSettleKeys = new HashSet<>();                            // 이 파일에서 통과한 정산
         Map<String, Object> result = new LinkedHashMap<>();
 
         for (int i=0; i<settlements.size(); i++) {
@@ -233,53 +162,18 @@ public class CSVReadController {
                 continue;
             }
 
-            String shopID = settlement.getShopID();
             String salesID = settlement.getSalesID();
-            String settledDate = settlement.getSettledDate();
-            String amount = settlement.getAmount();
-
-            boolean isValidAmountFormat = CsvValidationService.isValidAmountFormat(amount);   // 기존 형식 검사
-
             long pending = (salesID == null) ? 0L : pendingSettlement.getOrDefault(salesID, 0L);
-            boolean isValidSettleAmount = isValidAmountFormat
-                    && CsvValidationService.isValidSalesID(salesID)
-                    && settlementService.isValidAmount(salesID, amount, pending);
 
-            // ★ 수정: 사유를 하나만 정하는 if-else 한 줄로 정리 (조건 목록과 사유 목록이 어긋나지 않게)
-            String reason = null;
-            if (isBlank(shopID)) {                                              // ★ 수정: null이어도 NPE 안 남
-                reason = "shopID 누락";
-            } else if (isBlank(salesID)) {
-                reason = "transID 누락";
-            } else if (isBlank(settledDate)) {
-                reason = "settledDate 누락";
-            } else if (isBlank(amount)) {
-                reason = "금액 누락";
-            } else if (!CsvValidationService.isValidRegDateFormat(settledDate)) {
-                reason = "날짜 형식 오류";
-            } else if (!CsvValidationService.isValidShopIdFormat(shopID)) {
-                reason = "상점 ID 형식 오류";
-            } else if (!CsvValidationService.isValidSalesID(salesID)) {
-                reason = "거래 ID 형식 오류";
-            } else if (!CsvValidationService.isValidAmountFormat(amount)) {
-                reason = "금액 데이터 오류";
-            } else if (!salesList.contains(salesID)) {                          // ★ 수정: shopID → salesID
-                reason = "없는 거래 데이터";
-            } else if (!shopList.contains(shopID)) {
-                reason = "없는 사업장 데이터";
-            } else if (!isValidSettleAmount) {      // ★ 수정: 형식 검사 통과 후에만 호출
-                reason = "옳지 않은 정산 금액";
-            }
-
-            if (reason != null) {
-                Map<String, String> settlementList = new LinkedHashMap<>();
-                settlementList.put("row", String.valueOf(i+2));
-                settlementList.put("reason", reason);
-                nonUploadableSettlement.add(settlementList);
+            // 검사: 통과면 null, 반려면 {row, reason}
+            Map<String, String> rejected = csvValidationService.checkSettlement(i + 2, settlement, shopList, salesList, pending,
+                    existingSettleKeys, seenSettleKeys);
+            if (rejected != null) {
+                nonUploadableSettlement.add(rejected);
                 continue; // 이 행 전체를 제외하고 다음 행 처리
             }
             uploadableSettlement.add(settlement);
-            pendingSettlement.merge(salesID, Long.parseLong(amount.replace(",", "").trim()), Long::sum);
+            pendingSettlement.merge(salesID, Long.parseLong(settlement.getAmount().replace(",", "").trim()), Long::sum);
         }
 
         result.put("accepted", uploadableSettlement);
@@ -292,11 +186,6 @@ public class CSVReadController {
         return result;
     }
 
-    // ★ 수정: 컨트롤러 클래스 안에 추가
-    private static boolean isBlank(String value) {
-        return value == null || value.isBlank();
-    }
-
     @PostMapping("/upload/settlement-recovery")
     public Map<String, Object> uploadSettlementRecoveryFile (@RequestParam("settlement-recovery") MultipartFile settlementRecoveryFile) throws Exception {
         List<settlementRecoveryDTO> settlementRecoveries = csvReadService.readCSVByHeader(settlementRecoveryFile, settlementRecoveryDTO.class);
@@ -304,6 +193,8 @@ public class CSVReadController {
         Set<String> shopList    = new HashSet<>(salesDAO.findAllShopIds());              // ★ [9]  사업장 목록
         Set<String> salesList   = new HashSet<>(settlementDAO.findAllsalesIds());        // ★ [10] 판매 ID 목록
         Set<String> settledList = settlementRecoveryDAO.findAllSettledSalesIds();                // ★ [11] 정산된 판매 ID 목록
+        Set<String> existingRecoveryKeys = settlementRecoveryDAO.findAllRecoveryKeys();   // DB에 이미 있는 추가 정산 (판매ID|정산일|금액)
+        Set<String> seenRecoveryKeys = new HashSet<>();                                  // 이 파일에서 통과한 추가 정산
         Map<String, Long> pendingRecovery = new HashMap<>();                             // ★ [12] 이번 파일에서 통과한 판매 ID별 누적액
 
         List<settlementRecoveryDTO> uploadableSettlementRecovery = new ArrayList<>();
@@ -317,63 +208,18 @@ public class CSVReadController {
                 continue;
             }
 
-            String shopID = settlementRecovery.getShopID();
             String salesID = settlementRecovery.getSalesID();
-            String settledDate = settlementRecovery.getSettledDate();
-            String amount = settlementRecovery.getAdjAmount();
+            long pending = (salesID == null) ? 0L : pendingRecovery.getOrDefault(salesID, 0L);
 
-            boolean isValidSettleDate = CsvValidationService.isValidRegDateFormat(settledDate);
-            boolean isValidShopID = CsvValidationService.isValidShopIdFormat(shopID);
-            boolean isValidSalesID = CsvValidationService.isValidSalesID(salesID);
-            boolean isValidAmount = CsvValidationService.isValidAmountFormat(amount);
-
-            boolean existsShop    = shopList.contains(shopID);                                // ★ [9]
-            boolean existsSales   = salesList.contains(salesID);                              // ★ [10]
-            boolean existsSettled = settledList.contains(salesID);                            // ★ [11]
-            long pending = pendingRecovery.getOrDefault(salesID, 0L);
-            boolean isValidRecovery = settlementRecoveryService.isValidRecoveryAmount(salesID, amount, pending);
-
-            if(shopID == null || shopID.isBlank() ||
-                    salesID == null || salesID.isBlank() ||
-                    settledDate == null ||settledDate.isBlank() ||
-                    amount == null || amount.isBlank() ||
-                    !isValidSettleDate ||
-                    !isValidShopID ||
-                    !isValidSalesID ||
-                    !isValidAmount ||
-                    !existsShop || !existsSales || !existsSettled || !isValidRecovery){          // ★ 조건 추가
-                Map<String, String> settlementList = new HashMap<>();
-                settlementList.put("row", String.valueOf(i+2));
-                if(shopID == null || shopID.isBlank()){                                       // ★ null 체크 추가
-                    settlementList.put("reason","shopID 누락");
-                }else if(salesID == null || salesID.isBlank()){                               // ★
-                    settlementList.put("reason","transID 누락");
-                } else if(settledDate == null || settledDate.isBlank()){                      // ★
-                    settlementList.put("reason","settledDate 누락");
-                }else if(amount == null || amount.isBlank()){                                 // ★
-                    settlementList.put("reason","금액 누락");
-                } else if(!isValidSettleDate){
-                    settlementList.put("reason","날짜 형식 오류");
-                }else if(!isValidShopID){
-                    settlementList.put("reason", "상점 ID 형식 오류");
-                }else if(!isValidSalesID){
-                    settlementList.put("reason", "거래 ID 형식 오류");
-                }else if(!isValidAmount){
-                    settlementList.put("reason", "금액 데이터 오류");
-                }else if(!existsShop){                                                        // ★ [9]
-                    settlementList.put("reason", "없는 사업장 데이터");
-                }else if(!existsSales){                                                       // ★ [10]
-                    settlementList.put("reason", "없는 거래 데이터");
-                }else if(!existsSettled){                                                     // ★ [11]
-                    settlementList.put("reason", "정산 내역 없는 거래");
-                }else if(!isValidRecovery){                                                   // ★ [12]
-                    settlementList.put("reason", "추가 정산 금액 초과");
-                }
-                nonUploadableSettlementRecovery.add(settlementList);
+            // 검사: 통과면 null, 반려면 {row, reason}
+            Map<String, String> rejected = csvValidationService.checkRecovery(i + 2, settlementRecovery, shopList, salesList, settledList, pending,
+                    existingRecoveryKeys, seenRecoveryKeys);
+            if (rejected != null) {
+                nonUploadableSettlementRecovery.add(rejected);
                 continue; // 이 행 전체를 제외하고 다음 행 처리
             }
             uploadableSettlementRecovery.add(settlementRecovery);
-            pendingRecovery.merge(salesID, Long.valueOf(amount.replace(",","")), Long::sum);
+            pendingRecovery.merge(salesID, Long.parseLong(settlementRecovery.getAdjAmount().replace(",", "").trim()), Long::sum);
         }
 
         result.put("accepted", uploadableSettlementRecovery);
@@ -385,4 +231,4 @@ public class CSVReadController {
 
         return result;
     }
-}
+}

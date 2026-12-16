@@ -8,6 +8,8 @@ public class salesDTO {
     }
 
     private int salesID;
+    @CsvBindByName(column = "transaction_id")
+    private String transactionID;   // CSV 원본 거래 ID (재업로드 중복 기준)
     @CsvBindByName(column = "sold_at")
     private String soldDate;
     @CsvBindByName(column = "shop_id")
@@ -56,5 +58,13 @@ public class salesDTO {
 
     public void setAmount(String amount) {
         this.amount = amount;
+    }
+
+    public String getTransactionID() {
+        return transactionID;
+    }
+
+    public void setTransactionID(String transactionID) {
+        this.transactionID = transactionID;
     }
 }

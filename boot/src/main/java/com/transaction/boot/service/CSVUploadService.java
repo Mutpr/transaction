@@ -62,6 +62,7 @@ public class CSVUploadService {
         }
     }
 
+    @Transactional
     public void settlementRecoveryupload(List<settlementRecoveryDTO> settlementRecovery){
         if(!settlementRecovery.isEmpty()){
             settlementRecoveryDAO.insertSettlementRecovery(settlementRecovery);
