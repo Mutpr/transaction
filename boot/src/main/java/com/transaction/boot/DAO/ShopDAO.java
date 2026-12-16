@@ -21,7 +21,7 @@ public class ShopDAO {
     }
 
     public void insertShops(List<shopDTO> accepted) {
-        String sql = "insert into shop (shopID, shopName, regDate) values (?,?,?)";
+        String sql = "insert into shop (shopID, shopName, regDate) values (?, ?, TO_DATE(?, 'YYYY-MM-DD'))";
         for(shopDTO list: accepted){
             jdbcTemplate.update(sql, list.getShopID(), list.getShopName(), list.getRegDate());
         }

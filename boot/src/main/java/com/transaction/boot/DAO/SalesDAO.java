@@ -32,8 +32,8 @@ public class SalesDAO {
 
     //insert
     public void insertSales(List<salesDTO> acceptedList){
-        String sql = "insert into sales (shopid, solddate, amount, source_txid)" +
-                "values(?,?,?,?)";
+        String sql = "insert into sales (shopid, solddate, amount, source_txid) " +
+                "values (?, TO_DATE(?, 'YYYY-MM-DD'), ?, ?)";
         for(salesDTO sales: acceptedList){
             String amount = sales.getAmount().replace(",","");
             jdbcTemplate.update(sql, sales.getShopID(), sales.getSoldDate(), amount, sales.getTransactionID().trim());
