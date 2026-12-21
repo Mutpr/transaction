@@ -33,9 +33,11 @@ function SummaryHeader({ month, onMonth, months, sales }) {
       <div className="wrap">
         <div className="head">
           <div>
-            <h1>{open.length ? `${year}년 ${m}월 미정산 ${open.length}건, 잔액 ${won(rest)}` : `${year}년 ${m}월 미정산 0건, 모두 정산됐어요`}</h1>
+            <h1>{!sales.length ? '조회할 판매 데이터가 없어요' : open.length ? `${year}년 ${m}월 미정산 ${open.length}건, 잔액 ${won(rest)}` : `${year}년 ${m}월 미정산 0건, 모두 정산됐어요`}</h1>
             <p>
-              {open.length
+              {!sales.length
+                ? '사업장 → 판매 → 정산 → 추가 정산 CSV를 순서대로 올리면 월별 정산 현황이 표시돼요.'
+                : open.length
                 ? `전체 사업장 판매 ${sales.length}건 중 ${open.length}건이 아직 다 정산되지 않았어요.`
                 : `판매 ${won(amt)}과 정산 ${won(init + add)}이 같아요.`}
             </p>
@@ -143,7 +145,7 @@ function BalanceStepper({ sale, shop, onShop, shops, stage, onStage }) {
           <Meter sale={sale} stage={stage} />
           </>
         ) : (
-            <p className="none">이 달에는 {shop}의 판매가 없어요.</p>
+            <p className="none">{shop ? `이 달에는 ${shop}의 판매가 없어요.` : '판매 CSV를 올리면 판매 1건의 정산 흐름이 여기에 표시돼요.'}</p>
         )}
       </div>
     </section>
@@ -200,6 +202,7 @@ function UploadPanel({ kind, onKind, file, onFile, result, uploading, onUpload, 
 
 /* ---------------- 성공: 미정산 표 ---------------- */
 function OpenTable({ rows, stage, focusId }) {
+  if (!rows.length) return <div className="done"><b>조회할 판매가 없어요</b>사업장·판매 CSV를 올리면 여기에 미정산 거래가 표시돼요.</div>;
   const open = rows.filter(r => r.rest > 0);
   if (!open.length) return <div className="done"><b>미정산 0건</b>이 시점에는 이 사업장 판매가 모두 정산됐어요.</div>;
   const sum = key => open.reduce((a, r) => a + r[key], 0);
@@ -397,7 +400,9 @@ export default function App() {
                 <h2 id="open-h">{view === 'accepted' ? '미정산 목록' : '업로드 실패 사유'}</h2>
                 <p className="lede" style={{ margin: 0 }}>
                   {view === 'accepted'
-                    ? `${shop} · ${monthNo(month)}월 · ${stage <= 1 ? '최초 정산 시점' : '추가 정산 반영 후'} 잔액이 남은 거래예요.`
+                    ? (shop && month
+                        ? `${shop} · ${monthNo(month)}월 · ${stage <= 1 ? '최초 정산 시점' : '추가 정산 반영 후'} 잔액이 남은 거래예요.`
+                        : '판매 데이터가 올라오면 월·사업장별로 잔액이 남은 거래를 보여줘요.')
                     : '서버 응답의 rejected 목록을 사유별로 묶었어요. 왼쪽에서 파일 종류를 바꾸면 함께 바뀌어요.'}
                 </p>
               </div>
