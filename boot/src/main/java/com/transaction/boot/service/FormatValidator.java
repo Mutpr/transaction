@@ -12,7 +12,7 @@ public final class FormatValidator {
     private static final DateTimeFormatter DATE_FMT =
             DateTimeFormatter.ofPattern("uuuu-MM-dd").withResolverStyle(ResolverStyle.STRICT);
     private static final Pattern SHOP_ID = Pattern.compile("^SHOP-\\d{4}$");
-    private static final Pattern SALES_ID = Pattern.compile("^SALE-[0-9]{4}$");
+    private static final Pattern SALES_ID = Pattern.compile("^SALE-[0-9]{4,}$");   // 트리거가 SALE-10000(5자리)부터 자릿수를 늘림
     private static final Pattern TRANS_ID = Pattern.compile("^TX-\\d{4}$");   // 판매 CSV 원본 거래 ID
     private static final Pattern AMOUNT = Pattern.compile("^(?:[1-9][0-9]*|[1-9][0-9]{0,2}(?:,[0-9]{3})+)$");
 
