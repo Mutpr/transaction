@@ -35,3 +35,42 @@ dependencies {
 tasks.named('test') {
 	useJUnitPlatform()
 }
+
+
+// Build with: gradlew.bat clean bootJar -PwithFrontend
+// Node.js and npm must be installed on the build machine.
+if (providers.gradleProperty('withFrontend').isPresent()) {
+    def frontendDir = layout.projectDirectory.dir('../react/erp')
+    def generatedFrontend = layout.buildDirectory.dir('generated/frontend')
+    def windowsBuild = System.getProperty('os.name').toLowerCase().contains('windows')
+
+    def installFrontend = tasks.register('installFrontend', Exec) {
+        group = 'build'
+        description = 'Install React dependencies from package-lock.json'
+        workingDir frontendDir.asFile
+        commandLine(windowsBuild
+                ? ['cmd.exe', '/c', 'npm', 'ci']
+                : ['npm', 'ci'])
+    }
+
+    def buildFrontend = tasks.register('buildFrontend', Exec) {
+        group = 'build'
+        description = 'Build the React production assets'
+        dependsOn installFrontend
+        workingDir frontendDir.asFile
+        commandLine(windowsBuild
+                ? ['cmd.exe', '/c', 'npm', 'run', 'build']
+                : ['npm', 'run', 'build'])
+    }
+
+    def stageFrontend = tasks.register('stageFrontend', Sync) {
+        dependsOn buildFrontend
+        from frontendDir.dir('build')
+        into generatedFrontend.map { it.dir('static') }
+    }
+
+    sourceSets.main.resources.srcDir(generatedFrontend)
+    tasks.named('processResources') {
+        dependsOn stageFrontend
+    }
+}
