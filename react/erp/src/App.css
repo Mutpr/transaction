@@ -54,7 +54,7 @@ button,select,input{font:inherit}
 .meter i{display:block;height:100%;transition:width .5s ease}
 .meter .init{background:var(--ok)}
 .meter .add{background:var(--add)}
-.total-meter{display:grid;grid-template-columns:4.5em minmax(0,1fr);align-items:center;gap:12px;margin-top:16px}
+.total-meter{display:grid;grid-template-columns:6.5em minmax(0,1fr);align-items:center;gap:12px;margin-top:16px}
 .total-meter b{font-size:20px;text-align:right}
 .total-meter b.neg{color:var(--coral)}
 .total-meter .meter{height:18px;border-radius:9px;background:light-dark(#dfe4ef,#2d3654)}

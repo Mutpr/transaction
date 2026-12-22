@@ -4,6 +4,8 @@ import { KINDS, uploadCsv, fetchShops, fetchMonths, fetchSales } from './api.js'
 
 const won = n => n.toLocaleString('ko-KR') + '원';
 const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
+// 소수 첫째 자리까지 (1% 미만 잔액이 0%·1%로 뭉개지지 않게)
+const pct1 = (a, b) => (b ? Math.round((a / b) * 1000) / 10 : 0);
 const monthNo = v => (v ? Number(v.slice(5)) : '');
 
 
@@ -75,7 +77,7 @@ function Meter({ sale, stage }) {
   const init = stage >= 1 ? sale.init : 0;
   const add = stage >= 2 ? sale.add : 0;
   const restShown = stage >= 3 ? rest : 0;
-  const label = stage === 3 && rest > 0 ? `−${pct(rest, sale.amt)}%` : `${pct(init + add, sale.amt)}%`;
+  const label = stage === 3 && rest > 0 ? `잔액 ${pct1(rest, sale.amt)}%` : `${pct(init + add, sale.amt)}%`;
   return (
     <div className="total-meter">
       <b className={'num' + (restShown > 0 ? ' neg' : '')}>{label}</b>
