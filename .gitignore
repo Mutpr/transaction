@@ -1,0 +1,10 @@
+out/
+**/build/
+.gradle/
+*.jar
+!**/gradle/wrapper/gradle-wrapper.jar
+.idea/
+*.iml
+application.properties
+node_modules/
+test_file.zip
