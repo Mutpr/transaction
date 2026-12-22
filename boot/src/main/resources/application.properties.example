@@ -1,0 +1,6 @@
+# 이 파일을 application.properties 로 복사해서 값을 채우세요. (application.properties 는 커밋하지 않음)
+spring.application.name=boot
+spring.datasource.url=jdbc:oracle:thin:@localhost:1521:XE
+spring.datasource.username=YOUR_USERNAME
+spring.datasource.password=YOUR_PASSWORD
+spring.datasource.driver-class-name=oracle.jdbc.OracleDriver
