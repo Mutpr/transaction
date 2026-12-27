@@ -9,7 +9,7 @@ BEGIN
   FOR o IN (
     SELECT 'DROP TRIGGER '  || object_name AS stmt FROM user_objects WHERE object_type = 'TRIGGER'  AND object_name IN ('TRG_SALES_ID')
     UNION ALL
-    SELECT 'DROP TABLE '    || object_name || ' CASCADE CONSTRAINTS' FROM user_objects WHERE object_type = 'TABLE' AND object_name IN ('SETTLEMENTRECOVERY','SETTLEMENT','SALES','SHOP')
+    SELECT 'DROP TABLE '    || object_name || ' CASCADE CONSTRAINTS' FROM user_objects WHERE object_type = 'TABLE' AND object_name IN ('SETTLEMENTRECOVERY','SETTLEMENT','SALES','SHOP','APP_USER')
     UNION ALL
     SELECT 'DROP SEQUENCE ' || object_name FROM user_objects WHERE object_type = 'SEQUENCE' AND object_name IN ('SALES_SEQ','SETTLEMENT_SEQ','SETTLEMENT_RECOVERY_SEQ')
   ) LOOP
@@ -60,6 +60,19 @@ CREATE TABLE settlementrecovery (
   salesid     VARCHAR2(22) NOT NULL,
   adjamount   NUMBER       NOT NULL,
   settledate  DATE
+);
+
+-- 로그인 사용자: 비밀번호는 BCrypt 해시만 저장, 역할은 UPLOADER / APPROVER / ADMIN
+-- ※ 관리자 계정 INSERT 는 이 파일에 넣지 않음 (해시가 공개 저장소에 올라가지 않도록 별도로 1회 실행)
+CREATE TABLE app_user (
+  user_id        VARCHAR2(30)  CONSTRAINT app_user_pk PRIMARY KEY,
+  password_hash  VARCHAR2(100) NOT NULL,
+  user_name      VARCHAR2(50)  NOT NULL,
+  role           VARCHAR2(20)  NOT NULL
+                 CONSTRAINT app_user_role_ck CHECK (role IN ('UPLOADER', 'APPROVER', 'ADMIN')),
+  enabled        CHAR(1)       DEFAULT 'Y' NOT NULL
+                 CONSTRAINT app_user_enabled_ck CHECK (enabled IN ('Y', 'N')),
+  created_at     DATE          DEFAULT SYSDATE NOT NULL
 );
 
 -- 4. 판매 ID 발급 트리거 (SALE-0001 형식, sales_seq 사용)
