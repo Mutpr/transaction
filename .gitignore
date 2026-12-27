@@ -8,3 +8,4 @@ out/
 application.properties
 node_modules/
 test_file.zip
+application-test.properties
