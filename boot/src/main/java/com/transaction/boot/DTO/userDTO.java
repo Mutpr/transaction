@@ -68,4 +68,5 @@ public class userDTO {
     public void setRegDate(String regDate) {
         this.regDate = regDate;
     }
+
 }
